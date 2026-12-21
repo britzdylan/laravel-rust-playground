@@ -5,12 +5,10 @@ use laravel::session::StartSession;
 use laravel::validation::PasswordRule;
 use laravel::{Application, inertia, model};
 
-use crate::config::services::Mailpit;
 use crate::http::envelope;
 use crate::http::middleware::{HandleInertiaRequests, example_middleware};
 use crate::models::User;
 use crate::routes;
-use crate::support::mailpit::MailpitTransport;
 
 laravel::db::migrations!(fn migrations = "database/migrations");
 
@@ -18,14 +16,11 @@ pub fn configure() -> ApplicationBuilder {
     Application::configure()
         .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
+        .with_providers(|providers| {
+            providers.add(laravel_mailpit::MailpitServiceProvider);
+        })
         .with_services(|app| {
             app.instance(PasswordRule::min(8).max(255).letters().mixed_case().numbers());
-
-            app.mail().extend("mailpit", async |app, _mailer| {
-                let url = app.config().section::<Mailpit>().url.clone();
-
-                Ok(MailpitTransport { url })
-            });
         })
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();

@@ -1,15 +1,29 @@
-use app::mail::PasswordChanged;
+use laravel::foundation::ApplicationBuilder;
 use laravel::http::client;
 use laravel::mail::{self, Attachment, Message};
 use laravel::testing::prelude::*;
+use laravel_mailpit::MailpitServiceProvider;
 
-fn password_changed() -> PasswordChanged {
-    PasswordChanged {
-        first_name: "Ada".into(),
-    }
+fn configure() -> ApplicationBuilder {
+    Application::configure()
+        .for_testing(env!("CARGO_MANIFEST_DIR"))
+        .with_providers(|providers| {
+            providers.add(MailpitServiceProvider);
+        })
 }
 
-#[laravel::test]
+fn create() -> Application {
+    configure().create()
+}
+
+fn password_changed() -> Message {
+    Message::new()
+        .subject("Your password was changed")
+        .html("<p>Hi Ada, your password was changed.</p>")
+        .text("Hi Ada, your password was changed.")
+}
+
+#[laravel::test(app = create)]
 async fn emails_are_posted_to_the_mailpit_send_api(_app: Application) -> laravel::Result<()> {
     let http = client::fake().with("*/api/v1/send", json!({ "ID": "mailpit-id" }));
 
@@ -35,7 +49,7 @@ async fn emails_are_posted_to_the_mailpit_send_api(_app: Application) -> laravel
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = create)]
 async fn attachments_are_base64_encoded(_app: Application) -> laravel::Result<()> {
     let http = client::fake().with("*/api/v1/send", json!({ "ID": "mailpit-id" }));
 
@@ -57,7 +71,7 @@ async fn attachments_are_base64_encoded(_app: Application) -> laravel::Result<()
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = create)]
 async fn a_rejected_email_is_an_error(_app: Application) {
     let _http = client::fake().with(
         "*/api/v1/send",

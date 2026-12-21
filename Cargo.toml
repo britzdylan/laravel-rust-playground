@@ -5,12 +5,16 @@ edition = "2024"
 rust-version = "1.99"
 publish = false
 
+[workspace]
+members = ["packages/*"]
+default-members = [".", "packages/*"]
+
 # Keep `app` as the library name when renaming the package.
 [lib]
 name = "app"
 
 [dependencies]
-base64 = "0.22"
+laravel-mailpit = { path = "packages/laravel-mailpit" }
 laravel-rust = { version = "0.4", features = ["database-postgres", "redis", "sqs"] }
 mimalloc = "0.1"
 serde = { version = "1", features = ["derive"] }

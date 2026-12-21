@@ -1,0 +1,13 @@
+[package]
+name = "laravel-mailpit"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+description = "A Laravel for Rust mail transport that delivers to a local Mailpit inbox."
+publish = false
+
+[dependencies]
+base64 = "0.22"
+laravel-rust = { version = "0.4", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
