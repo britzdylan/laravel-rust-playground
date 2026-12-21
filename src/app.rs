@@ -1,6 +1,11 @@
+use laravel::cookie::EncryptCookies;
 use laravel::foundation::ApplicationBuilder;
+use laravel::http::middleware::PreventRequestForgery;
+use laravel::session::StartSession;
+use laravel::validation::PasswordRule;
 use laravel::{Application, inertia, model};
 
+use crate::http::envelope;
 use crate::http::middleware::{HandleInertiaRequests, example_middleware};
 use crate::models::User;
 use crate::routes;
@@ -11,6 +16,9 @@ pub fn configure() -> ApplicationBuilder {
     Application::configure()
         .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
+        .with_services(|app| {
+            app.instance(PasswordRule::min(8).max(255).letters().mixed_case().numbers());
+        })
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
         })
@@ -26,6 +34,16 @@ pub fn configure() -> ApplicationBuilder {
                 web.append(inertia::middleware(HandleInertiaRequests))
                     .append(example_middleware);
             });
+
+            // The API shares the web session cookie, since apps are served from one domain...
+            middleware.api(|api| {
+                api.append(EncryptCookies::default())
+                    .append(StartSession)
+                    .append(PreventRequestForgery::default());
+            });
+        })
+        .with_errors(|errors, _| {
+            errors.respond(envelope::render_error);
         })
 }
 

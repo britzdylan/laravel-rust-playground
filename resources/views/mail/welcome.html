@@ -1,0 +1,9 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>Welcome, {{ first_name }}</h1>
+    <p>Your email address is verified and your account is ready to use.</p>
+
+    {{ mail.button("Go to your dashboard", dashboard_url) }}
+{% endblock %}

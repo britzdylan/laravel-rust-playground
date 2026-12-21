@@ -1,3 +1,5 @@
+pub mod auth;
+
 use laravel::event::{Event, listener};
 
 use crate::events::ExampleEvent;
