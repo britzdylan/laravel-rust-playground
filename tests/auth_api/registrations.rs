@@ -1,5 +1,5 @@
+use app::mail::VerifyYourEmail;
 use app::models::User;
-use laravel::auth::VerificationEmail;
 use laravel::mail;
 use laravel::testing::prelude::*;
 
@@ -33,7 +33,7 @@ async fn guests_can_register(app: Application) -> laravel::Result<()> {
         .assert_json_missing_path("data.password")
         .assert_authenticated_as(&user);
 
-    mail.assert_queued_to::<VerificationEmail>(&user);
+    mail.assert_queued_to::<VerifyYourEmail>(&user);
 
     Ok(())
 }

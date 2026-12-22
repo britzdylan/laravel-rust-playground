@@ -1,6 +1,5 @@
-use app::mail::PasswordChanged;
+use app::mail::{PasswordChanged, ResetYourPassword};
 use app::models::User;
-use laravel::auth::ResetPasswordEmail;
 use laravel::mail::{self, MailFake};
 use laravel::testing::prelude::*;
 
@@ -11,7 +10,7 @@ async fn reset_token(app: &Application, mail: &MailFake, user: &User) -> String 
         .assert_ok()
         .assert_json(json!({ "success": true, "message": "M_AUTH_RESET_PASSWORD_REQUEST" }));
 
-    mail.queued::<ResetPasswordEmail>()[0].mailable().token.clone()
+    mail.queued::<ResetYourPassword>()[0].mailable().token.clone()
 }
 
 #[laravel::test]

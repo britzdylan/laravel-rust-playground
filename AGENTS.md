@@ -59,9 +59,13 @@ How to use it:
 - Pages call `const { t, tc, number, date } = useTranslation()`. Pages get only the groups in `PAGE_TEXT_GROUPS`.
 - In a request, call `trans`, `trans_with` or `trans_choice` from `laravel_rust_localization`.
 - Outside a request, `trans` returns the key. Wrap the work in `in_locale_of(&user, ..)` (see `src/listeners/auth.rs`). Make the text of a queued email there, before the email goes on the queue.
+- Send verification and reset links with `actions::auth`, not with `send_link` or `send_reset_link`. The framework's two emails are English only.
+- Each email view extends `mail.base`, and its mailable has a `rights` field for the footer.
+- The error page has its own text for each status. It does not show the server's `message`.
 - Format money, dates and numbers on the server with `lang::money`, `lang::date` and `lang::number`, and send the text to the page.
 - The package translates the built-in validation messages into English and German. Put field names (`attributes`) and other languages in `resources/lang/<code>/validation.json`.
 - Write each key as a literal at the call. `tests/translations.rs` fails on a missing key, on wrong parameters and on a language file that does not match `en.json`.
+- `npm run check` fails on fixed text between tags in a component (`react/jsx-no-literals`). `tests/translations.rs` fails on a fixed `title`, `label`, `description`, `placeholder`, `alt` or `aria-label`.
 - The request language is `users.locale`, then `Accept-Language`, then `APP_LOCALE`.
 
 ## Skills

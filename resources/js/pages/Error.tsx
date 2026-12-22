@@ -1,19 +1,48 @@
+import { Head } from '@inertiajs/react';
+
+import { useTranslation } from '../lang';
+
 interface Props {
     error: {
         status: number;
-        message: string;
     };
 }
 
 export default function Error({ error }: Props) {
+    const { t } = useTranslation();
+
+    function description(status: number): string {
+        switch (status) {
+            case 403:
+                return t('error.forbidden');
+            case 404:
+                return t('error.not_found');
+            case 419:
+                return t('error.page_expired');
+            case 429:
+                return t('error.too_many_requests');
+            case 500:
+                return t('error.server');
+            case 503:
+                return t('error.unavailable');
+            default:
+                return t('error.unknown');
+        }
+    }
+
+    const text = description(error.status);
+
     return (
         <>
+            {/* The framework's title for an error page is English. This one replaces it. */}
+            <Head title={text} />
+
             <div className="flex min-h-screen items-center justify-center bg-white px-6 text-[#1b1b18]">
                 <main className="flex items-center gap-4 text-[#706f6c]">
                     <span className="border-r border-[#1b1b18]/10 pr-4 text-lg font-medium text-[#1b1b18]">
                         {error.status}
                     </span>
-                    <p className="text-sm">{error.message}</p>
+                    <p className="text-sm">{text}</p>
                 </main>
             </div>
         </>

@@ -13,7 +13,7 @@ export default function Login() {
                 {({ errors, processing }) => (
                     <>
                         <TextField
-                            label={t('auth.login.email')}
+                            label={t('auth.fields.email')}
                             name="email"
                             type="email"
                             autoComplete="username"
@@ -22,7 +22,7 @@ export default function Login() {
                             error={errors.email}
                         />
                         <TextField
-                            label={t('auth.login.password')}
+                            label={t('auth.fields.password')}
                             name="password"
                             type="password"
                             autoComplete="current-password"

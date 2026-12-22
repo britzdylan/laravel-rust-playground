@@ -2,6 +2,7 @@ use laravel::auth::Passwords;
 use laravel::hash::Password;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel_rust_localization::trans;
 
 use crate::http::handlers::sessions;
 use crate::models::User;
@@ -41,5 +42,5 @@ pub async fn create(
 pub async fn store(passwords: Passwords<User>, Valid(form): Valid<ResetPassword>) -> laravel::Result<Redirect> {
     passwords.reset(&form.email, &form.token, &form.password).await?;
 
-    Ok(redirect!(sessions::create).with("status", "Your password has been reset."))
+    Ok(redirect!(sessions::create).with("status", trans("auth.reset_password.done")))
 }
