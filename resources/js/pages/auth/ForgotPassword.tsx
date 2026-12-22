@@ -1,16 +1,19 @@
 import { Form, Link } from '@inertiajs/react';
 
 import TextField, { SubmitButton } from '../../components/TextField';
+import { useTranslation } from '../../lang';
 import AuthLayout from '../../layouts/AuthLayout';
 
 export default function ForgotPassword() {
+    const { t } = useTranslation();
+
     return (
-        <AuthLayout title="Forgot your password?" description="Enter your email and we'll send you a reset link.">
+        <AuthLayout title={t('auth.forgot_password.title')} description={t('auth.forgot_password.description')}>
             <Form action="/forgot-password" method="post" className="flex flex-col gap-4">
                 {({ errors, processing }) => (
                     <>
                         <TextField
-                            label="Email"
+                            label={t('auth.fields.email')}
                             name="email"
                             type="email"
                             autoComplete="username"
@@ -19,13 +22,13 @@ export default function ForgotPassword() {
                             error={errors.email}
                         />
 
-                        <SubmitButton processing={processing}>Send reset link</SubmitButton>
+                        <SubmitButton processing={processing}>{t('auth.forgot_password.submit')}</SubmitButton>
                     </>
                 )}
             </Form>
 
             <Link href="/login" className="text-sm underline underline-offset-4">
-                Back to log in
+                {t('auth.forgot_password.back')}
             </Link>
         </AuthLayout>
     );

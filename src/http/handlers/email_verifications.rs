@@ -2,7 +2,9 @@ use laravel::auth::{EmailVerification, InvalidVerificationLink, MustVerifyEmail}
 use laravel::inertia::{self, props};
 use laravel::prelude::*;
 use laravel::url::InvalidSignature;
+use laravel_rust_localization::trans;
 
+use crate::actions::auth::send_verification_link;
 use crate::http::handlers::dashboard;
 use crate::models::User;
 
@@ -23,23 +25,20 @@ pub async fn store(
         return Ok(Redirect::intended(dashboard::show, ()));
     }
 
-    verification.send_link(&user).await?;
+    send_verification_link(&verification, &user).await?;
 
-    Ok(Redirect::back().with("status", "We've sent you a new verification link."))
+    Ok(Redirect::back().with("status", trans("auth.verify_email.sent")))
 }
 
 #[laravel::auth::page(verify_email)]
 pub async fn show(verification: EmailVerification<User>) -> laravel::Result<Redirect> {
     if let Err(error) = verification.verify().await {
         if error.is::<InvalidSignature>() || error.is::<InvalidVerificationLink>() {
-            return Ok(redirect!(create).with(
-                "status",
-                "That verification link has expired or is invalid. Please request a new one.",
-            ));
+            return Ok(redirect!(create).with("status", trans("auth.verify_email.invalid")));
         }
 
         return Err(error);
     }
 
-    Ok(Redirect::intended(dashboard::show, ()).with("status", "Your email is verified."))
+    Ok(Redirect::intended(dashboard::show, ()).with("status", trans("auth.verify_email.verified")))
 }

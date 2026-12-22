@@ -1,0 +1,4 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block footer %}{% call mail.footer() %}&copy; {{ app_name }}. {{ rights }}{% endcall %}{% endblock %}

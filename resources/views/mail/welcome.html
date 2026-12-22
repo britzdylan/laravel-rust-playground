@@ -1,4 +1,4 @@
-{% extends "laravel::mail.message" %}
+{% extends "mail.base" %}
 {% import "laravel::mail.components" as mail %}
 
 {% block content %}
@@ -7,5 +7,3 @@
 
     {{ mail.button(action, dashboard_url) }}
 {% endblock %}
-
-{% block footer %}{% call mail.footer() %}&copy; {{ app_name }}. {{ rights }}{% endcall %}{% endblock %}

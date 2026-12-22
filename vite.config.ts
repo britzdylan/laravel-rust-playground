@@ -8,6 +8,9 @@ export default defineConfig(({ isSsrBuild }) => ({
     lint: {
         ignorePatterns: ['public/**', 'bootstrap/ssr/**', 'storage/**', 'target/**'],
         options: { denyWarnings: true, typeAware: true, typeCheck: true },
+        plugins: ['eslint', 'typescript', 'unicorn', 'oxc', 'react'],
+        // Text for users comes from `resources/lang`. Product names are the same in each language.
+        rules: { 'react/jsx-no-literals': ['error', { allowedStrings: ['Laravel Rust', 'Laravel Rust v'] }] },
     },
     fmt: {
         printWidth: 120,

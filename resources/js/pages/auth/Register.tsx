@@ -1,11 +1,14 @@
 import { Form, Link } from '@inertiajs/react';
 
 import TextField, { SubmitButton } from '../../components/TextField';
+import { useTranslation } from '../../lang';
 import AuthLayout from '../../layouts/AuthLayout';
 
 export default function Register() {
+    const { t } = useTranslation();
+
     return (
-        <AuthLayout title="Create an account" description="We'll email you a link to verify your address.">
+        <AuthLayout title={t('auth.register.title')} description={t('auth.register.description')}>
             <Form
                 action="/register"
                 method="post"
@@ -16,7 +19,7 @@ export default function Register() {
                     <>
                         <div className="grid grid-cols-2 gap-3">
                             <TextField
-                                label="First name"
+                                label={t('auth.fields.first_name')}
                                 name="first_name"
                                 autoComplete="given-name"
                                 required
@@ -24,7 +27,7 @@ export default function Register() {
                                 error={errors.first_name}
                             />
                             <TextField
-                                label="Last name"
+                                label={t('auth.fields.last_name')}
                                 name="last_name"
                                 autoComplete="family-name"
                                 required
@@ -32,7 +35,7 @@ export default function Register() {
                             />
                         </div>
                         <TextField
-                            label="Email"
+                            label={t('auth.fields.email')}
                             name="email"
                             type="email"
                             autoComplete="username"
@@ -40,7 +43,7 @@ export default function Register() {
                             error={errors.email}
                         />
                         <TextField
-                            label="Password"
+                            label={t('auth.fields.password')}
                             name="password"
                             type="password"
                             autoComplete="new-password"
@@ -48,29 +51,27 @@ export default function Register() {
                             error={errors.password}
                         />
                         <TextField
-                            label="Confirm password"
+                            label={t('auth.fields.password_confirmation')}
                             name="password_confirmation"
                             type="password"
                             autoComplete="new-password"
                             required
                             error={errors.password_confirmation}
                         />
-                        <p className="text-xs text-[#706f6c] dark:text-[#A1A09A]">
-                            At least 8 characters, with upper and lowercase letters and a number.
-                        </p>
+                        <p className="text-xs text-[#706f6c] dark:text-[#A1A09A]">{t('auth.register.password_hint')}</p>
 
-                        <SubmitButton processing={processing}>Create account</SubmitButton>
+                        <SubmitButton processing={processing}>{t('auth.register.submit')}</SubmitButton>
                     </>
                 )}
             </Form>
 
             <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">
-                Already have an account?{' '}
+                {t('auth.register.have_account')}{' '}
                 <Link
                     href="/login"
                     className="font-medium text-[#1b1b18] underline underline-offset-4 dark:text-[#EDEDEC]"
                 >
-                    Log in
+                    {t('auth.register.log_in')}
                 </Link>
             </p>
         </AuthLayout>

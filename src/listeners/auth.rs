@@ -24,11 +24,12 @@ pub async fn send_welcome_email(event: Event<EmailVerified<User>>) -> laravel::R
 
 #[listener]
 pub async fn send_password_changed_email(event: Event<PasswordReset<User>>) -> laravel::Result<()> {
-    let changed = PasswordChanged {
-        first_name: event.user.first_name.clone(),
-    };
+    in_locale_of(&event.user, async {
+        let changed = PasswordChanged::new(&event.user.first_name);
 
-    mail::to(&event.user).queue(changed).await?;
+        mail::to(&event.user).queue(changed).await
+    })
+    .await?;
 
     Ok(())
 }

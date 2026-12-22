@@ -1,7 +1,6 @@
 use app::http::handlers::sessions;
-use app::mail::PasswordChanged;
+use app::mail::{PasswordChanged, ResetYourPassword};
 use app::models::User;
-use laravel::auth::ResetPasswordEmail;
 use laravel::mail;
 use laravel::testing::prelude::*;
 
@@ -18,7 +17,7 @@ async fn users_can_request_a_reset_link(app: Application) -> laravel::Result<()>
         .assert_redirect()
         .assert_session_has("status", SENT);
 
-    mail.assert_queued_to::<ResetPasswordEmail>(&user);
+    mail.assert_queued_to::<ResetYourPassword>(&user);
 
     Ok(())
 }
@@ -44,7 +43,7 @@ async fn the_reset_page_checks_the_link(app: Application) -> laravel::Result<()>
         .form([("email", user.email.as_str())])
         .await;
 
-    let token = mail.queued::<ResetPasswordEmail>()[0].mailable().token.clone();
+    let token = mail.queued::<ResetYourPassword>()[0].mailable().token.clone();
 
     app.get(format!("/reset-password/{token}?email={}", user.email))
         .await
@@ -69,7 +68,7 @@ async fn users_can_reset_their_password(app: Application) -> laravel::Result<()>
         .form([("email", user.email.as_str())])
         .await;
 
-    let token = mail.queued::<ResetPasswordEmail>()[0].mailable().token.clone();
+    let token = mail.queued::<ResetYourPassword>()[0].mailable().token.clone();
 
     app.post("/reset-password")
         .form([

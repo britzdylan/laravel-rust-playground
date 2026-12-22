@@ -1,6 +1,6 @@
 use app::http::handlers::{dashboard, email_verifications};
+use app::mail::VerifyYourEmail;
 use app::models::User;
-use laravel::auth::VerificationEmail;
 use laravel::mail;
 use laravel::testing::prelude::*;
 
@@ -38,7 +38,7 @@ async fn guests_can_register(app: Application) -> laravel::Result<()> {
         .assert_redirect_to_route(email_verifications::create, ())
         .assert_authenticated_as(&user);
 
-    mail.assert_queued_to::<VerificationEmail>(&user);
+    mail.assert_queued_to::<VerifyYourEmail>(&user);
 
     Ok(())
 }

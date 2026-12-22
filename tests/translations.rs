@@ -5,9 +5,8 @@ use std::sync::OnceLock;
 
 use app::http::middleware::PAGE_TEXT_GROUPS;
 use app::lang::{date, money, number};
-use app::mail::Welcome;
+use app::mail::{PasswordChanged, ResetYourPassword, VerifyYourEmail, Welcome};
 use app::models::User;
-use laravel::auth::VerificationEmail;
 use laravel::mail;
 use laravel::testing::prelude::*;
 use laravel_rust_localization::{Locale, LocalizationConfig, PrefersLocale, in_locale_of, trans_choice};
@@ -33,6 +32,15 @@ fn messages(value: Value) -> Messages {
     serde_json::from_value(value).unwrap()
 }
 
+/// A text, or each form of a plural text, with `[de]` before it.
+fn marked(message: &Value) -> Value {
+    match message {
+        Value::String(text) => json!(format!("[de] {text}")),
+        Value::Object(forms) => forms.iter().map(|(form, text)| (form.clone(), marked(text))).collect(),
+        other => other.clone(),
+    }
+}
+
 /// The English texts plus a German language made from them, so that a text that stays English is
 /// easy to see. Both also have a plural text for the format test.
 fn german_files() -> &'static Path {
@@ -43,11 +51,7 @@ fn german_files() -> &'static Path {
         let mut source = english();
         let mut german: Messages = source
             .iter()
-            .map(|(key, message)| {
-                let marked = message.as_str().map(|text| json!(format!("[de] {text}")));
-
-                (key.clone(), marked.unwrap_or_else(|| message.clone()))
-            })
+            .map(|(key, message)| (key.clone(), marked(message)))
             .collect();
 
         source.extend(messages(
@@ -218,7 +222,7 @@ async fn queued_email_uses_the_language_in_its_data(app: Application) -> laravel
     // Each browser asks for the other language. The email must not follow it.
     for (user, browser) in [(&german, "en"), (&unset, "de")] {
         app.post("/verify-email").acting_as(user).await.assert_redirect();
-        let link = mail.queued::<VerificationEmail>().pop().unwrap().mailable().url.clone();
+        let link = mail.queued::<VerifyYourEmail>().pop().unwrap().mailable().url.clone();
 
         app.get(&link)
             .acting_as(user)
@@ -235,6 +239,122 @@ async fn queued_email_uses_the_language_in_its_data(app: Application) -> laravel
             })
     });
     mail.assert_queued_where::<Welcome>(|sent| sent.has_to(&unset.email) && sent.subject() == "Welcome aboard");
+
+    Ok(())
+}
+
+/// The pieces of text that a reader sees in an HTML email, without the ones that no language changes
+/// and the ones from the language file.
+fn untranslated<'a>(html: &'a str, app_name: &str) -> Vec<&'a str> {
+    let body = html.split_once("</style>").map_or(html, |(_, body)| body);
+
+    body.split('<')
+        .filter_map(|piece| Some(piece.split_once('>')?.1.trim()))
+        .filter(|text| !["", "&nbsp;", app_name].contains(text))
+        .filter(|text| !text.contains("[de]") && !text.starts_with("http"))
+        .collect()
+}
+
+#[laravel::test(app = with_german)]
+async fn each_email_shows_only_the_readers_language(app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+    let user = User::factory()
+        .unverified()
+        .state(|user, _| user.locale("de"))
+        .create()
+        .await?;
+
+    // The browser asks for English each time. The emails must not follow it.
+    app.post("/forgot-password")
+        .header("accept-language", "en")
+        .form([("email", user.email.as_str())])
+        .await;
+
+    let token = mail.queued::<ResetYourPassword>()[0].mailable().token.clone();
+
+    app.post("/reset-password")
+        .header("accept-language", "en")
+        .form([
+            ("token", token.as_str()),
+            ("email", user.email.as_str()),
+            ("password", "NewSecret123"),
+            ("password_confirmation", "NewSecret123"),
+        ])
+        .await
+        .assert_redirect();
+
+    app.post("/verify-email")
+        .acting_as(&user)
+        .header("accept-language", "en")
+        .await
+        .assert_session_has("status", "[de] We've sent you a new verification link.");
+
+    let link = mail.queued::<VerifyYourEmail>()[0].mailable().url.clone();
+
+    app.get(&link)
+        .acting_as(&user)
+        .header("accept-language", "en")
+        .await
+        .assert_session_has("status", "[de] Your email is verified.");
+
+    let name = laravel::config().app.name.clone();
+    let check = |subject: &str, html: Option<&str>| {
+        assert!(subject.starts_with("[de] "), "{subject}");
+        assert_eq!(untranslated(html.unwrap(), &name), Vec::<&str>::new(), "{subject}");
+    };
+
+    let sent = &mail.queued::<ResetYourPassword>()[0];
+    check(sent.subject(), sent.html());
+    let sent = &mail.queued::<PasswordChanged>()[0];
+    check(sent.subject(), sent.html());
+    let sent = &mail.queued::<VerifyYourEmail>()[0];
+    check(sent.subject(), sent.html());
+    let sent = &mail.queued::<Welcome>()[0];
+    check(sent.subject(), sent.html());
+
+    Ok(())
+}
+
+#[laravel::test(app = with_german)]
+async fn status_messages_and_the_error_page_use_the_language(app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+    let user = User::factory().unverified().create().await?;
+
+    app.post("/forgot-password")
+        .form([("email", user.email.as_str())])
+        .await;
+
+    let token = mail.queued::<ResetYourPassword>()[0].mailable().token.clone();
+
+    app.post("/reset-password")
+        .header("accept-language", "de")
+        .form([
+            ("token", token.as_str()),
+            ("email", user.email.as_str()),
+            ("password", "NewSecret123"),
+            ("password_confirmation", "NewSecret123"),
+        ])
+        .await
+        .assert_session_has("status", "[de] Your password has been reset.");
+
+    app.get(format!("/verify-email/{}/not-the-hash", user.id))
+        .acting_as(&user)
+        .header("accept-language", "de")
+        .await
+        .assert_session_has(
+            "status",
+            "[de] That verification link has expired or is invalid. Please request a new one.",
+        );
+
+    app.get("/no-such-page")
+        .header("accept-language", "de")
+        .await
+        .assert_not_found()
+        .assert_inertia()
+        .component("Error")
+        .satisfies("translations", |texts: Value| {
+            texts["error"]["not_found"] == "[de] Not Found"
+        });
 
     Ok(())
 }
@@ -318,6 +438,7 @@ fn every_translation_call_has_a_key_and_the_right_parameters() {
 
                 if !name.ends_with(".rs") {
                     found.extend(unshared(&name, &source));
+                    found.extend(fixed_attributes(&name, &source));
                 }
             }
         }
@@ -344,6 +465,9 @@ fn the_checks_find_missing_keys_and_wrong_parameters() {
 
     let wrong = "t('nope'); t('greeting'); t('greeting', { name, extra: 1 }); t(key); tc('greeting', 1)";
     assert_eq!(problems("wrong.tsx", wrong, &english).len(), 5);
+
+    let fixed = r#"<Head title="Laravel" /><TextField label="Email" name="email" aria-label="Close" />"#;
+    assert_eq!(fixed_attributes("fixed.tsx", fixed).len(), 2);
 
     let other = messages(json!({ "greeting": "Hallo, :vorname", "extra": "Zu viel" }));
     assert_eq!(differences(&english, &other).len(), 3);
@@ -443,6 +567,25 @@ fn unshared(file: &str, source: &str) -> Vec<String> {
         .filter_map(|arguments| literal(arguments.first()?))
         .filter(|key| !PAGE_TEXT_GROUPS.contains(&key.split('.').next().unwrap_or(key)))
         .map(|key| format!("{file}: add the group of `{key}` to PAGE_TEXT_GROUPS"))
+        .collect()
+}
+
+/// Attributes with fixed text for a user. The linter covers the text between tags.
+fn fixed_attributes(file: &str, source: &str) -> Vec<String> {
+    let product_names = ["Laravel"];
+
+    ["alt", "aria-label", "description", "label", "placeholder", "title"]
+        .into_iter()
+        .flat_map(|attribute| {
+            let opening = format!(" {attribute}=\"");
+
+            source
+                .match_indices(&opening)
+                .filter_map(|(at, _)| source[at + opening.len()..].split('"').next())
+                .filter(|value| !value.is_empty() && !product_names.contains(value))
+                .map(move |value| format!("{file}: translate {attribute}=\"{value}\""))
+                .collect::<Vec<_>>()
+        })
         .collect()
 }
 

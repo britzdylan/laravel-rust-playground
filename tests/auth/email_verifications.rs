@@ -1,7 +1,6 @@
 use app::http::handlers::{dashboard, email_verifications};
-use app::mail::Welcome;
+use app::mail::{VerifyYourEmail, Welcome};
 use app::models::User;
-use laravel::auth::VerificationEmail;
 use laravel::mail;
 use laravel::testing::prelude::*;
 
@@ -47,7 +46,7 @@ async fn users_can_verify_their_email(app: Application) -> laravel::Result<()> {
         .assert_redirect()
         .assert_session_has("status", "We've sent you a new verification link.");
 
-    let link = mail.queued::<VerificationEmail>()[0].mailable().url.clone();
+    let link = mail.queued::<VerifyYourEmail>()[0].mailable().url.clone();
 
     app.get(&link)
         .acting_as(&user)
