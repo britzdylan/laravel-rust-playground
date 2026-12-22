@@ -2,8 +2,10 @@ use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::lang::PAGE_TEXT_GROUPS;
 use crate::models::User;
+
+/// The groups of texts that pages get. The rest, such as validation and email texts, stays on the server.
+pub const PAGE_TEXT_GROUPS: &[&str] = &["auth", "dashboard", "error", "welcome"];
 
 pub struct HandleInertiaRequests;
 

@@ -21,13 +21,9 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY Cargo.toml Cargo.lock build.rs ./
-COPY build ./build
 COPY packages ./packages
 COPY database ./database
 COPY resources/views ./resources/views
-# build.rs reads these two to find missing translations.
-COPY resources/lang ./resources/lang
-COPY resources/js ./resources/js
 COPY src ./src
 
 RUN --mount=type=cache,target=/usr/local/cargo/registry \

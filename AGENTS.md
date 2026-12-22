@@ -13,7 +13,6 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `src/console/` — Console commands.
 - `src/events/` & `src/listeners/` — Application events and listeners.
 - `database/migrations/` — Database migrations.
-- `build.rs` & `build/` — Build script. It stops the build when a translation is missing.
 - `resources/js/pages/` — Inertia React page components.
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
 - `packages/` — Reusable Laravel for Rust packages (workspace crates with a `ServiceProvider`), registered in `src/app.rs` with `with_providers`. Each has its own `tests/`.
@@ -57,17 +56,16 @@ The decision is from [issue #5](https://github.com/britzdylan/laravel-rust-playg
 How to use it:
 
 - `resources/lang/<code>.json` holds one language, with flat keys such as `auth.login.title`. A parameter is `:name`. A plural text is an object with CLDR forms: `{"one": ":count team", "other": ":count teams"}`.
-- Pages call `const { t, tc, number, date } = useTranslation()`. Pages get only the groups in `lang::PAGE_TEXT_GROUPS` (`src/lang/lists.rs`).
+- Pages call `const { t, tc, number, date } = useTranslation()`. Pages get only the groups in `PAGE_TEXT_GROUPS`.
 - In a request, call `trans`, `trans_with` or `trans_choice` from `laravel_rust_localization`.
 - Outside a request, `trans` returns the key. Wrap the work in `in_locale_of(&user, ..)` (see `src/listeners/auth.rs`). Make the text of a queued email there, before the email goes on the queue.
 - Send verification and reset links with `actions::auth`, not with `send_link` or `send_reset_link`. The framework's two emails are English only.
 - Each email view extends `mail.base`, and its mailable has a `rights` field for the footer.
 - The error page has its own text for each status. It does not show the server's `message`.
 - Format money, dates and numbers on the server with `lang::money`, `lang::date` and `lang::number`, and send the text to the page.
-- Field errors use the `validation.*` keys of the language file: a text for each rule and type that a form uses, `validation.attributes.<field>` for each field name, and the framework's sign-in and reset sentences.
+- Field errors use the `validation.*` keys of the language file: a text for each rule and type that a form uses, `validation.attributes.<field>` for each field name, and the framework's sign-in and reset sentences. `tests/translations.rs` fails when a rule, type or field of a form has no key.
 - The package finds a message by its English text. For a new sentence from the framework or from a custom rule, add the sentence to `add_validation_template` (see `lang::FRAMEWORK_ERRORS`).
-- Write each key as a literal at the call.
-- A missing translation stops the build, so English never shows in its place. `build.rs` fails on a language file that does not match `en.json`, on a call with a key that `en.json` does not have or with wrong parameters, on a page key outside `PAGE_TEXT_GROUPS`, and on a form rule, type or field with no text. `tests/translations.rs` tests the search (`build/translations.rs`).
+- Write each key as a literal at the call. `tests/translations.rs` fails on a missing key, on wrong parameters and on a language file that does not match `en.json`.
 - `npm run check` fails on fixed text between tags in a component (`react/jsx-no-literals`). `tests/translations.rs` fails on a fixed `title`, `label`, `description`, `placeholder`, `alt` or `aria-label`.
 - The request language is `users.locale`, then `Accept-Language`, then `APP_LOCALE`.
 
