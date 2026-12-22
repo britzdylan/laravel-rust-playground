@@ -1,16 +1,19 @@
 import { Form, Link } from '@inertiajs/react';
 
 import TextField, { SubmitButton } from '../../components/TextField';
+import { useTranslation } from '../../lang';
 import AuthLayout from '../../layouts/AuthLayout';
 
 export default function Login() {
+    const { t } = useTranslation();
+
     return (
-        <AuthLayout title="Log in" description="Welcome back. Enter your email and password.">
+        <AuthLayout title={t('auth.login.title')} description={t('auth.login.description')}>
             <Form action="/login" method="post" resetOnError={['password']} className="flex flex-col gap-4">
                 {({ errors, processing }) => (
                     <>
                         <TextField
-                            label="Email"
+                            label={t('auth.login.email')}
                             name="email"
                             type="email"
                             autoComplete="username"
@@ -19,7 +22,7 @@ export default function Login() {
                             error={errors.email}
                         />
                         <TextField
-                            label="Password"
+                            label={t('auth.login.password')}
                             name="password"
                             type="password"
                             autoComplete="current-password"
@@ -30,25 +33,25 @@ export default function Login() {
                         <div className="flex items-center justify-between text-sm">
                             <label className="flex items-center gap-2">
                                 <input type="checkbox" name="remember" value="true" />
-                                Remember me
+                                {t('auth.login.remember')}
                             </label>
                             <Link href="/forgot-password" className="underline underline-offset-4">
-                                Forgot password?
+                                {t('auth.login.forgot_password')}
                             </Link>
                         </div>
 
-                        <SubmitButton processing={processing}>Log in</SubmitButton>
+                        <SubmitButton processing={processing}>{t('auth.login.submit')}</SubmitButton>
                     </>
                 )}
             </Form>
 
             <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">
-                No account yet?{' '}
+                {t('auth.login.no_account')}{' '}
                 <Link
                     href="/register"
                     className="font-medium text-[#1b1b18] underline underline-offset-4 dark:text-[#EDEDEC]"
                 >
-                    Sign up
+                    {t('auth.login.sign_up')}
                 </Link>
             </p>
         </AuthLayout>

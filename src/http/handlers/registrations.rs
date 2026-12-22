@@ -1,10 +1,12 @@
 use laravel::auth::{Auth, EmailVerification};
+use laravel::axum::http::HeaderMap;
 use laravel::hash::Password;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
 use crate::actions;
 use crate::http::handlers::email_verifications;
+use crate::lang;
 use crate::models::User;
 
 #[laravel::input]
@@ -26,11 +28,14 @@ pub async fn create() -> Page {
 }
 
 pub async fn store(
+    headers: HeaderMap,
     auth: Auth<User>,
     verification: EmailVerification<User>,
     Valid(form): Valid<Registration>,
 ) -> laravel::Result<Redirect> {
-    actions::auth::register(&auth, &verification, &form).await?;
+    let locale = lang::browser_language(&headers);
+
+    actions::auth::register(&auth, &verification, &form, locale).await?;
 
     Ok(redirect!(email_verifications::create))
 }

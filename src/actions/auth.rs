@@ -9,12 +9,14 @@ pub async fn register(
     auth: &Auth<User>,
     verification: &EmailVerification<User>,
     form: &Registration,
+    locale: Option<String>,
 ) -> laravel::Result<User> {
     let user = create!(User {
         first_name: &form.first_name,
         last_name: &form.last_name,
         email: &form.email,
         password: &form.password,
+        locale: locale,
     })
     .await?;
 
