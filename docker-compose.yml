@@ -1,7 +1,25 @@
 # Local services for development:
-#   npm run services:up     start Mailpit
-#   npm run services:down   stop it
+#   npm run services:up     start Postgres and Mailpit
+#   npm run services:down   stop them; the database stays in its volume
 services:
+    # No password, so it listens on this computer only. `DATABASE_URL` in `.env.example` points here.
+    postgres:
+        image: postgres:18-alpine
+        restart: unless-stopped
+        environment:
+            POSTGRES_DB: laravel
+            POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+            - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
+        volumes:
+            - postgres:/var/lib/postgresql
+        healthcheck:
+            # TCP, because the server that only sets up a new volume does not listen on it.
+            test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres', '-d', 'laravel']
+            interval: 5s
+            timeout: 5s
+            retries: 10
+
     # Catches every email the app sends. Inbox UI: http://localhost:8025
     mailpit:
         image: axllent/mailpit:latest
@@ -14,3 +32,6 @@ services:
             interval: 5s
             timeout: 5s
             retries: 10
+
+volumes:
+    postgres:

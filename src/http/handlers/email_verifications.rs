@@ -1,4 +1,5 @@
 use laravel::auth::{EmailVerification, InvalidVerificationLink, MustVerifyEmail};
+use laravel::head::{self, Head};
 use laravel::inertia::{self, props};
 use laravel::prelude::*;
 use laravel::url::InvalidSignature;
@@ -13,6 +14,8 @@ pub async fn create(Authenticated(user): Authenticated<User>) -> Response {
     if user.has_verified_email() {
         return Redirect::intended(dashboard::show, ()).into_response();
     }
+
+    head::merge(Head::new().title(trans("auth.verify_email.title")));
 
     inertia::render("auth/VerifyEmail", props! { email => &user.email }).into_response()
 }

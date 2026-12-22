@@ -1,8 +1,10 @@
 use laravel::auth::{Auth, EmailVerification};
 use laravel::axum::http::HeaderMap;
 use laravel::hash::Password;
+use laravel::head::{self, Head};
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel_rust_localization::trans;
 
 use crate::actions;
 use crate::http::handlers::email_verifications;
@@ -24,6 +26,8 @@ pub struct Registration {
 }
 
 pub async fn create() -> Page {
+    head::merge(Head::new().title(trans("auth.register.title")));
+
     inertia::render("auth/Register", props! {})
 }
 
