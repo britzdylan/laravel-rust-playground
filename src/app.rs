@@ -18,7 +18,7 @@ pub fn configure() -> ApplicationBuilder {
         .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
         .with_providers(|providers| {
-            providers.add(laravel_mailpit::MailpitServiceProvider);
+            providers.add(smtp_for_laravel::SmtpServiceProvider);
         })
         .with_services(|app| {
             app.instance(PasswordRule::min(8).max(255).letters().mixed_case().numbers());
