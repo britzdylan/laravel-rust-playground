@@ -1,9 +1,11 @@
-use std::collections::{BTreeMap, BTreeSet};
+#[path = "../build/translations.rs"]
+mod translation_check;
+
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-use app::http::middleware::PAGE_TEXT_GROUPS;
 use app::lang::{date, money, number};
 use app::mail::{PasswordChanged, ResetYourPassword, VerifyYourEmail, Welcome};
 use app::models::User;
@@ -14,21 +16,16 @@ use laravel_rust_localization::{
     Locale, LocalizationConfig, PrefersLocale, Translator, ValidationTranslator, in_locale_of, trans_choice,
 };
 use serde_json::{Value, json};
+use translation_check::{Messages, check, differences, files, form_keys, problems, read_messages};
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
-
-type Messages = BTreeMap<String, Value>;
 
 fn language_files() -> PathBuf {
     Path::new(ROOT).join("resources/lang")
 }
 
-fn read_messages(path: &Path) -> Messages {
-    serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap()
-}
-
 fn english() -> Messages {
-    read_messages(&language_files().join("en.json"))
+    read_messages(&language_files().join("en.json")).unwrap()
 }
 
 fn messages(value: Value) -> Messages {
@@ -545,63 +542,73 @@ async fn numbers_dates_money_and_plurals_follow_the_language() {
 }
 
 #[test]
-fn every_language_file_matches_english() {
-    let english = english();
-
-    for entry in fs::read_dir(language_files()).unwrap() {
-        let path = entry.unwrap().path();
-
-        // A folder holds `validation.json`, which the package checks against its own texts.
-        if path.is_dir() {
-            continue;
-        }
-
-        assert_eq!(
-            differences(&english, &read_messages(&path)),
-            Vec::<String>::new(),
-            "{}",
-            path.display()
-        );
-    }
-}
-
-#[test]
-fn every_translation_call_has_a_key_and_the_right_parameters() {
-    let english = english();
-    let mut found = Vec::new();
-
-    for directory in ["src", "resources/js"] {
-        for path in files(&Path::new(ROOT).join(directory)) {
+fn no_component_has_fixed_text_in_an_attribute() {
+    let found: Vec<String> = files(&Path::new(ROOT).join("resources/js"))
+        .iter()
+        .filter(|path| {
+            path.extension()
+                .is_some_and(|extension| extension == "ts" || extension == "tsx")
+        })
+        .flat_map(|path| {
             let name = path.strip_prefix(ROOT).unwrap().display().to_string();
-            // This file defines the client functions.
-            let defines = name == "resources/js/lang.ts";
 
-            if !defines && [".rs", ".ts", ".tsx"].iter().any(|extension| name.ends_with(extension)) {
-                let source = fs::read_to_string(&path).unwrap();
-                found.extend(problems(&name, &source, &english));
-
-                if !name.ends_with(".rs") {
-                    found.extend(unshared(&name, &source));
-                    found.extend(fixed_attributes(&name, &source));
-                }
-            }
-        }
-    }
+            fixed_attributes(&name, &fs::read_to_string(path).unwrap())
+        })
+        .collect();
 
     assert_eq!(found, Vec::<String>::new());
 }
 
+/// The build passes when the search finds no form, so this shows that it does find them.
 #[test]
-fn every_rule_and_field_of_a_form_has_a_text() {
-    let english = english();
-    let needed: BTreeSet<String> = files(&Path::new(ROOT).join("src"))
+fn the_form_check_finds_the_forms_of_the_application() {
+    let keys: Vec<String> = files(&Path::new(ROOT).join("src"))
         .iter()
         .flat_map(|path| form_keys(&fs::read_to_string(path).unwrap()))
         .collect();
-    let missing: Vec<&String> = needed.iter().filter(|key| !english.contains_key(*key)).collect();
 
-    assert!(needed.contains("validation.required"), "no form was found");
-    assert_eq!(missing, Vec::<&String>::new(), "add these texts to en.json");
+    for key in ["validation.attributes.first_name", "validation.required"] {
+        assert!(keys.iter().any(|found| found == key), "no form needs `{key}`");
+    }
+}
+
+#[test]
+fn the_build_check_finds_each_kind_of_missing_translation() {
+    let root = std::env::temp_dir().join(format!("translation-check-{}", std::process::id()));
+    let write = |file: &str, content: &str| {
+        let path = root.join(file);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, content).unwrap();
+    };
+    let english = json!({
+        "auth.title": "Title",
+        "mail.subject": "Subject",
+        "validation.attributes.website": "website",
+        "validation.string": "The :attribute field must be a string.",
+    });
+    write("resources/lang/en.json", &english.to_string());
+    write("resources/lang/de.json", &json!({ "auth.title": "Titel" }).to_string());
+    write("resources/lang/de/validation.json", "not checked");
+    write(
+        "src/forms.rs",
+        "#[laravel::input]\npub struct Site {\n    #[validate(url)]\n    pub website: String,\n}\n",
+    );
+    write("resources/js/pages/Page.tsx", "t('mail.subject'); t('auth.nope');");
+
+    assert_eq!(
+        check(&root, &["auth"], &[("credentials", "Wrong.")]),
+        [
+            "resources/lang/de.json: `mail.subject` is missing",
+            "resources/lang/de.json: `validation.attributes.website` is missing",
+            "resources/lang/de.json: `validation.string` is missing",
+            "src/forms.rs: a form needs `validation.url` in en.json",
+            "resources/js/pages/Page.tsx: `auth.nope` is not in en.json",
+            "resources/js/pages/Page.tsx: add the group of `mail.subject` to PAGE_TEXT_GROUPS",
+            "the framework needs `validation.credentials` in en.json",
+        ]
+    );
+
+    fs::remove_dir_all(&root).unwrap();
 }
 
 #[test]
@@ -664,103 +671,6 @@ fn the_checks_find_missing_keys_and_wrong_parameters() {
     assert_eq!(differences(&english, &other).len(), 3);
 }
 
-/// The `:name` placeholders of a text, or of the forms of a plural text.
-fn placeholders(message: &Value) -> BTreeSet<&str> {
-    match message {
-        Value::String(text) => text
-            .split(':')
-            .skip(1)
-            .map(|after| {
-                let end = after.find(|c: char| !c.is_ascii_alphanumeric() && c != '_');
-
-                &after[..end.unwrap_or(after.len())]
-            })
-            .filter(|name| name.starts_with(|c: char| c.is_ascii_lowercase()))
-            .collect(),
-        Value::Object(forms) => forms.values().flat_map(placeholders).collect(),
-        _ => BTreeSet::new(),
-    }
-}
-
-/// Keys that one file lacks, and texts whose placeholders differ.
-fn differences(english: &Messages, other: &Messages) -> Vec<String> {
-    english
-        .keys()
-        .chain(other.keys())
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .filter_map(|key| match (english.get(key), other.get(key)) {
-            (Some(source), Some(translation)) => (source.is_object() != translation.is_object()
-                || placeholders(source) != placeholders(translation))
-            .then(|| format!("`{key}` does not match the English text")),
-            (Some(_), None) => Some(format!("`{key}` is missing")),
-            _ => Some(format!("`{key}` is not in en.json")),
-        })
-        .collect()
-}
-
-/// Translation calls that name a missing key, or pass other parameters than the text has.
-fn problems(file: &str, source: &str, english: &Messages) -> Vec<String> {
-    // The function, the position of its parameters, and whether it chooses a plural form.
-    let functions: &[(&str, Option<usize>, bool)] = if file.ends_with(".rs") {
-        &[
-            ("trans", None, false),
-            ("trans_with", Some(1), false),
-            ("trans_choice", Some(2), true),
-        ]
-    } else {
-        &[("t", Some(1), false), ("tc", Some(2), true)]
-    };
-    let mut found = Vec::new();
-
-    for &(function, position, plural) in functions {
-        for arguments in calls(source, function) {
-            let Some(key) = arguments.first().and_then(|argument| literal(argument)) else {
-                found.push(format!("{file}: `{function}` needs a literal key"));
-                continue;
-            };
-            let Some(message) = english.get(key) else {
-                found.push(format!("{file}: `{key}` is not in en.json"));
-                continue;
-            };
-
-            if message.is_object() != plural {
-                found.push(format!("{file}: `{function}` is the wrong function for `{key}`"));
-                continue;
-            }
-
-            let mut passed = position
-                .and_then(|position| arguments.get(position))
-                .map_or_else(BTreeSet::new, |list| parameter_names(list));
-            let mut expected = placeholders(message);
-
-            if plural {
-                passed.remove("count");
-                expected.remove("count");
-            }
-
-            if passed != expected {
-                found.push(format!(
-                    "{file}: `{key}` has the parameters {expected:?}, but the call passes {passed:?}"
-                ));
-            }
-        }
-    }
-
-    found
-}
-
-/// Page calls for a key in a group that pages do not get.
-fn unshared(file: &str, source: &str) -> Vec<String> {
-    ["t", "tc"]
-        .into_iter()
-        .flat_map(|function| calls(source, function))
-        .filter_map(|arguments| literal(arguments.first()?))
-        .filter(|key| !PAGE_TEXT_GROUPS.contains(&key.split('.').next().unwrap_or(key)))
-        .map(|key| format!("{file}: add the group of `{key}` to PAGE_TEXT_GROUPS"))
-        .collect()
-}
-
 /// Attributes with fixed text for a user. The linter covers the text between tags.
 fn fixed_attributes(file: &str, source: &str) -> Vec<String> {
     let product_names = ["Laravel"];
@@ -776,159 +686,6 @@ fn fixed_attributes(file: &str, source: &str) -> Vec<String> {
                 .filter(|value| !value.is_empty() && !product_names.contains(value))
                 .map(move |value| format!("{file}: translate {attribute}=\"{value}\""))
                 .collect::<Vec<_>>()
-        })
-        .collect()
-}
-
-/// The texts that the forms in a file need: a name for each field, and a message for each rule and
-/// for the type of each field.
-fn form_keys(source: &str) -> Vec<String> {
-    let mut keys = Vec::new();
-
-    for marker in ["#[laravel::input]", "#[laravel::query]"] {
-        for (at, _) in source.match_indices(marker) {
-            let Some((_, body)) = source[at..].split_once('{') else {
-                continue;
-            };
-            let body = body.split_once("\n}").map_or(body, |(body, _)| body);
-            // The lines since the last field. A long attribute spans more than one.
-            let mut attributes = String::new();
-
-            for line in body.lines().map(str::trim) {
-                let field = line.strip_prefix("pub ").and_then(|field| field.split_once(':'));
-                let Some((name, kind)) = field else {
-                    attributes.push_str(line);
-                    continue;
-                };
-
-                keys.push(format!("validation.attributes.{name}"));
-                for arguments in calls(&attributes, "validate") {
-                    keys.extend(arguments.iter().flat_map(|rule| rule_keys(rule)));
-                }
-                keys.push(type_key(kind.trim().trim_end_matches(',')));
-                attributes.clear();
-            }
-        }
-    }
-
-    keys
-}
-
-fn rule_keys(rule: &str) -> Vec<String> {
-    let name = rule.split('(').next().unwrap_or(rule);
-    // `password` stands for the rules that `PasswordRule` sets in `src/app.rs`.
-    let names: &[&str] = match name {
-        "password" => &[
-            "min_length",
-            "max_length",
-            "max_bytes",
-            "password_letters",
-            "password_mixed_case",
-            "password_numbers",
-        ],
-        _ => &[name],
-    };
-
-    names.iter().map(|name| format!("validation.{name}")).collect()
-}
-
-fn type_key(kind: &str) -> String {
-    let kind = kind
-        .strip_prefix("Option<")
-        .and_then(|inner| inner.strip_suffix('>'))
-        .unwrap_or(kind);
-    let name = match kind {
-        "String" | "Password" => "string",
-        "bool" => "boolean",
-        "u8" | "u16" | "u32" | "u64" | "i8" | "i16" | "i32" | "i64" => "integer",
-        "f32" | "f64" => "numeric",
-        _ => panic!("add the message for the type `{kind}` to `type_key`"),
-    };
-
-    format!("validation.{name}")
-}
-
-/// The arguments of each `function(...)` call.
-fn calls<'a>(source: &'a str, function: &str) -> Vec<Vec<&'a str>> {
-    let opening = format!("{function}(");
-
-    source
-        .match_indices(&opening)
-        .filter(|(at, _)| !source[..*at].ends_with(|c: char| c.is_alphanumeric() || c == '_'))
-        .map(|(at, _)| list_items(&source[at + opening.len()..]))
-        .collect()
-}
-
-/// Splits a list at its top-level commas, up to the bracket that closes it.
-fn list_items(source: &str) -> Vec<&str> {
-    let (mut depth, mut start, mut quote, mut escaped) = (0, 0, None, false);
-    let mut items = Vec::new();
-
-    for (at, c) in source.char_indices() {
-        if let Some(open) = quote {
-            if c == open && !escaped {
-                quote = None;
-            }
-
-            escaped = c == '\\' && !escaped;
-            continue;
-        }
-
-        match c {
-            '\'' | '"' | '`' => quote = Some(c),
-            '(' | '[' | '{' => depth += 1,
-            ')' | ']' | '}' if depth == 0 => {
-                items.push(&source[start..at]);
-                break;
-            }
-            ')' | ']' | '}' => depth -= 1,
-            ',' if depth == 0 => {
-                items.push(&source[start..at]);
-                start = at + 1;
-            }
-            _ => {}
-        }
-    }
-
-    items
-        .into_iter()
-        .map(str::trim)
-        .filter(|item| !item.is_empty())
-        .collect()
-}
-
-fn literal(argument: &str) -> Option<&str> {
-    ['\'', '"']
-        .into_iter()
-        .find_map(|quote| argument.strip_prefix(quote)?.strip_suffix(quote))
-}
-
-/// The names in `{ a: 1, b }` or in `&[("a", &1), ("b", &b)]`.
-fn parameter_names(list: &str) -> BTreeSet<&str> {
-    if list == "()" {
-        return BTreeSet::new();
-    }
-
-    let Some(open) = list.find(['{', '[']) else {
-        return BTreeSet::from([list]);
-    };
-
-    list_items(&list[open + 1..])
-        .into_iter()
-        .map(|item| match item.strip_prefix('(') {
-            Some(pair) => list_items(pair).first().and_then(|name| literal(name)).unwrap_or(item),
-            None => item.split(':').next().unwrap_or(item).trim(),
-        })
-        .collect()
-}
-
-fn files(directory: &Path) -> Vec<PathBuf> {
-    fs::read_dir(directory)
-        .unwrap()
-        .flat_map(|entry| {
-            let path = entry.unwrap().path();
-
-            if path.is_dir() { files(&path) } else { vec![path] }
         })
         .collect()
 }

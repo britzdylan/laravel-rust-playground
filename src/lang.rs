@@ -13,21 +13,9 @@ use laravel_rust_localization::{Locale, PrefersLocale, Scope, negotiate, trans_w
 
 use crate::models::User;
 
-/// The field errors that the framework writes and that are not validation rules, as
-/// `(rule name, English text)`. The package finds them by this text, and translates them with
-/// `validation.<rule name>`.
-pub const FRAMEWORK_ERRORS: [(&str, &str); 4] = [
-    ("credentials", "These credentials do not match our records."),
-    (
-        "login_throttled",
-        "Too many login attempts. Please try again in :seconds seconds.",
-    ),
-    (
-        "login_throttled_second",
-        "Too many login attempts. Please try again in :seconds second.",
-    ),
-    ("reset_token", "This password reset token is invalid."),
-];
+mod lists;
+
+pub use lists::{FRAMEWORK_ERRORS, PAGE_TEXT_GROUPS};
 
 impl PrefersLocale for User {
     fn preferred_locale(&self) -> Option<Locale> {
