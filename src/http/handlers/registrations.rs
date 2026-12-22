@@ -33,7 +33,7 @@ pub async fn store(
     verification: EmailVerification<User>,
     Valid(form): Valid<Registration>,
 ) -> laravel::Result<Redirect> {
-    let locale = lang::browser_language(&headers).await?;
+    let locale = lang::browser_language(&headers);
 
     actions::auth::register(&auth, &verification, &form, locale).await?;
 

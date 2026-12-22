@@ -9,12 +9,13 @@ void createInertiaApp({
 });
 
 if (typeof document !== 'undefined') {
-    // The server sets `lang` on the first load only.
+    // The server sets `lang` and `dir` on the first load only.
     router.on('navigate', (event) => {
-        const { locale } = event.detail.page.props;
+        const { locale, dir } = event.detail.page.props;
 
         if (typeof locale === 'string') {
             document.documentElement.lang = locale;
+            document.documentElement.dir = String(dir);
         }
     });
 }

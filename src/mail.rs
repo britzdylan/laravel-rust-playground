@@ -1,8 +1,8 @@
 use laravel::mail::Mailable;
+use laravel_rust_localization::{trans, trans_with};
 
-use crate::lang::Translator;
-
-/// The text is made in the recipient's language before the email goes on the queue.
+/// Make it inside `in_locale_of`, so the text is in the recipient's language before the email goes
+/// on the queue.
 #[derive(Mailable)]
 #[mail(subject = "{subject}")]
 pub struct Welcome {
@@ -15,13 +15,13 @@ pub struct Welcome {
 }
 
 impl Welcome {
-    pub fn new(language: &Translator, first_name: &str, dashboard_url: String) -> Self {
+    pub fn new(first_name: &str, dashboard_url: String) -> Self {
         Self {
-            subject: language.trans("mail.welcome.subject"),
-            heading: language.trans_with("mail.welcome.heading", &[("name", &first_name)]),
-            body: language.trans("mail.welcome.body"),
-            action: language.trans("mail.welcome.action"),
-            rights: language.trans("mail.footer.rights"),
+            subject: trans("mail.welcome.subject"),
+            heading: trans_with("mail.welcome.heading", [("name", first_name)]),
+            body: trans("mail.welcome.body"),
+            action: trans("mail.welcome.action"),
+            rights: trans("mail.footer.rights"),
             dashboard_url,
         }
     }

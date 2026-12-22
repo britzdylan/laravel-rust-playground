@@ -1,16 +1,21 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
-use app::lang::{Languages, Message, Messages};
+use app::http::middleware::PAGE_TEXT_GROUPS;
+use app::lang::{date, money, number};
 use app::mail::Welcome;
 use app::models::User;
 use laravel::auth::VerificationEmail;
 use laravel::mail;
 use laravel::testing::prelude::*;
+use laravel_rust_localization::{Locale, LocalizationConfig, PrefersLocale, in_locale_of, trans_choice};
 use serde_json::{Value, json};
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
+
+type Messages = BTreeMap<String, Value>;
 
 fn language_files() -> PathBuf {
     Path::new(ROOT).join("resources/lang")
@@ -28,37 +33,80 @@ fn messages(value: Value) -> Messages {
     serde_json::from_value(value).unwrap()
 }
 
-/// The application's languages plus a German one made from the English texts, so that a text that
-/// stays English is easy to see.
-fn with_german() -> Languages {
-    let marked = english()
-        .into_iter()
-        .map(|(key, message)| {
-            let message = match message {
-                Message::Text(text) => Message::Text(format!("[de] {text}")),
-                plural => plural,
-            };
+/// The English texts plus a German language made from them, so that a text that stays English is
+/// easy to see. Both also have a plural text for the format test.
+fn german_files() -> &'static Path {
+    static DIRECTORY: OnceLock<PathBuf> = OnceLock::new();
 
-            (key, message)
-        })
-        .collect();
+    DIRECTORY.get_or_init(|| {
+        let directory = std::env::temp_dir().join(format!("translations-{}", std::process::id()));
+        let mut source = english();
+        let mut german: Messages = source
+            .iter()
+            .map(|(key, message)| {
+                let marked = message.as_str().map(|text| json!(format!("[de] {text}")));
 
-    Languages::load(language_files(), "en").unwrap().with("de", marked)
+                (key.clone(), marked.unwrap_or_else(|| message.clone()))
+            })
+            .collect();
+
+        source.extend(messages(
+            json!({ "test.members": { "one": ":count member of :team", "other": ":count members of :team" } }),
+        ));
+        german.extend(messages(json!({
+            "format.money": ":amount :currency",
+            "test.members": { "one": ":count Mitglied in :team", "other": ":count Mitglieder in :team" },
+        })));
+
+        fs::create_dir_all(&directory).unwrap();
+        fs::write(directory.join("en.json"), json!(source).to_string()).unwrap();
+        fs::write(directory.join("de.json"), json!(german).to_string()).unwrap();
+
+        directory
+    })
 }
 
-#[laravel::test]
-async fn a_page_and_a_server_message_use_a_second_language(app: Application) {
-    app.swap(with_german());
+fn with_german() -> Application {
+    app::testing::configure()
+        .with_config(|config, _| {
+            config.section_mut::<LocalizationConfig>().lang_path = german_files().to_owned();
+        })
+        .create()
+}
 
+fn without_language_files() -> Application {
+    app::testing::configure()
+        .with_config(|config, _| {
+            config.section_mut::<LocalizationConfig>().lang_path = "no-such-folder".into();
+        })
+        .create()
+}
+
+#[laravel::test(app = without_language_files)]
+#[should_panic(expected = "en.json is missing")]
+async fn the_application_does_not_start_without_english(app: Application) {
+    app.get("/login").await;
+}
+
+struct Reader(&'static str);
+
+impl PrefersLocale for Reader {
+    fn preferred_locale(&self) -> Option<Locale> {
+        self.0.parse().ok()
+    }
+}
+
+#[laravel::test(app = with_german)]
+async fn a_page_and_a_server_message_use_a_second_language(app: Application) {
     app.get("/login")
         .header("accept-language", "de-DE,de;q=0.9,en;q=0.8")
         .await
-        .assert_see(r#"<html lang="de">"#)
+        .assert_see(r#"<html lang="de" dir="ltr">"#)
         .assert_inertia()
         .component("auth/Login")
         .equals("locale", "de")
         .satisfies("translations", |texts: Value| {
-            texts["auth.login.title"] == "[de] Log in"
+            texts["auth"]["login"]["title"] == "[de] Log in"
         });
 
     app.post("/forgot-password")
@@ -71,10 +119,30 @@ async fn a_page_and_a_server_message_use_a_second_language(app: Application) {
         );
 }
 
-#[laravel::test]
-async fn the_browser_language_is_used_when_the_application_has_it(app: Application) {
-    app.swap(with_german());
+#[laravel::test(app = with_german)]
+async fn validation_errors_use_the_language(app: Application) {
+    app.post("/register")
+        .header("accept-language", "de")
+        .header("referer", "http://localhost/register")
+        .form([("email", "nope")])
+        .follow_redirects()
+        .await
+        .assert_see("Das Feld email muss eine gültige E-Mail-Adresse sein.");
 
+    let api = app
+        .post("/api/auth/register")
+        .header("accept-language", "de")
+        .json(json!({}))
+        .await;
+
+    assert_eq!(
+        api.json()["errors"]["password"][0],
+        "Das Feld password ist erforderlich."
+    );
+}
+
+#[laravel::test(app = with_german)]
+async fn the_browser_language_is_used_when_the_application_has_it(app: Application) {
     for (header, locale) in [
         ("fr, de;q=0.5", "de"),
         ("de;q=0.2, en-GB;q=0.9", "en"),
@@ -89,9 +157,8 @@ async fn the_browser_language_is_used_when_the_application_has_it(app: Applicati
     }
 }
 
-#[laravel::test]
+#[laravel::test(app = with_german)]
 async fn the_user_setting_wins_over_the_browser(app: Application) -> laravel::Result<()> {
-    app.swap(with_german());
     let german = User::factory().state(|user, _| user.locale("de")).create().await?;
     let unsupported = User::factory().state(|user, _| user.locale("fr")).create().await?;
 
@@ -112,9 +179,8 @@ async fn the_user_setting_wins_over_the_browser(app: Application) -> laravel::Re
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = with_german)]
 async fn registration_stores_the_browser_language(app: Application) -> laravel::Result<()> {
-    app.swap(with_german());
     let _mail = mail::fake();
 
     app.post("/register")
@@ -139,9 +205,8 @@ async fn registration_stores_the_browser_language(app: Application) -> laravel::
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = with_german)]
 async fn queued_email_uses_the_language_in_its_data(app: Application) -> laravel::Result<()> {
-    app.swap(with_german());
     let mail = mail::fake();
     let german = User::factory()
         .unverified()
@@ -174,48 +239,45 @@ async fn queued_email_uses_the_language_in_its_data(app: Application) -> laravel
     Ok(())
 }
 
-#[test]
-fn numbers_dates_money_and_plurals_follow_the_language() {
-    let languages = Languages::load(language_files(), "en")
-        .unwrap()
-        .with(
-            "en",
-            messages(
-                json!({ "test.members": { "one": ":count member of :team", "other": ":count members of :team" } }),
-            ),
-        )
-        .with(
-            "de",
-            messages(json!({
-                "format.money": ":amount :currency",
-                "test.members": { "one": ":count Mitglied in :team", "other": ":count Mitglieder in :team" },
-            })),
-        );
-    let english = languages.translator(Some("en"));
-    let german = languages.translator(Some("de"));
+#[laravel::test(app = with_german)]
+async fn numbers_dates_money_and_plurals_follow_the_language() {
     let at = "2026-12-22T23:30:00Z".parse().unwrap();
+    let formats = async || {
+        [
+            number(1_234_567),
+            date(at),
+            money(123_450, "EUR"),
+            money(500, "JPY"),
+            money(1_500, "KWD"),
+            trans_choice("test.members", 1, [("team", "Acme")]),
+            trans_choice("test.members", 1_000, [("team", "Acme")]),
+        ]
+    };
 
-    assert_eq!(english.number(1_234_567), "1,234,567");
-    assert_eq!(german.number(1_234_567), "1.234.567");
-    assert_eq!(english.date(at), "December 22, 2026");
-    assert_eq!(german.date(at), "22. Dezember 2026");
-    assert_eq!(english.money(123_450, "EUR"), "EUR 1,234.50");
-    assert_eq!(german.money(123_450, "EUR"), "1.234,50 EUR");
-    assert_eq!(english.money(500, "JPY"), "JPY 500");
-    assert_eq!(english.money(1_500, "KWD"), "KWD 1.500");
-
-    let team: &[(&str, &dyn std::fmt::Display)] = &[("team", &"Acme")];
-    assert_eq!(english.trans_choice("test.members", 1, team), "1 member of Acme");
-    assert_eq!(german.trans_choice("test.members", 0, team), "0 Mitglieder in Acme");
     assert_eq!(
-        english.trans_choice("test.members", 1_000, team),
-        "1,000 members of Acme"
+        in_locale_of(&Reader("en"), formats()).await,
+        [
+            "1,234,567",
+            "December 22, 2026",
+            "EUR 1,234.50",
+            "JPY 500",
+            "KWD 1.500",
+            "1 member of Acme",
+            "1,000 members of Acme",
+        ]
     );
-}
-
-#[test]
-fn the_default_language_must_have_a_file() {
-    assert!(Languages::load(language_files(), "zz").is_err());
+    assert_eq!(
+        in_locale_of(&Reader("de"), formats()).await,
+        [
+            "1.234.567",
+            "22. Dezember 2026",
+            "1.234,50 EUR",
+            "500 JPY",
+            "1,500 KWD",
+            "1 Mitglied in Acme",
+            "1.000 Mitglieder in Acme",
+        ]
+    );
 }
 
 #[test]
@@ -224,6 +286,11 @@ fn every_language_file_matches_english() {
 
     for entry in fs::read_dir(language_files()).unwrap() {
         let path = entry.unwrap().path();
+
+        // A folder holds `validation.json`, which the package checks against its own texts.
+        if path.is_dir() {
+            continue;
+        }
 
         assert_eq!(
             differences(&english, &read_messages(&path)),
@@ -242,11 +309,16 @@ fn every_translation_call_has_a_key_and_the_right_parameters() {
     for directory in ["src", "resources/js"] {
         for path in files(&Path::new(ROOT).join(directory)) {
             let name = path.strip_prefix(ROOT).unwrap().display().to_string();
-            // These two files define the functions.
-            let defines = name == "src/lang.rs" || name == "resources/js/lang.ts";
+            // This file defines the client functions.
+            let defines = name == "resources/js/lang.ts";
 
             if !defines && [".rs", ".ts", ".tsx"].iter().any(|extension| name.ends_with(extension)) {
-                found.extend(problems(&name, &fs::read_to_string(&path).unwrap(), &english));
+                let source = fs::read_to_string(&path).unwrap();
+                found.extend(problems(&name, &source, &english));
+
+                if !name.ends_with(".rs") {
+                    found.extend(unshared(&name, &source));
+                }
             }
         }
     }
@@ -261,10 +333,10 @@ fn the_checks_find_missing_keys_and_wrong_parameters() {
         "members": { "one": ":count member", "other": ":count members" },
     }));
 
-    let right = r#"a.trans_with("greeting", &[("name", &user.name)]); a.trans_choice("members", 2, &[]);"#;
+    let right = r#"trans_with("greeting", [("name", &user.name)]); trans_choice("members", 2, ());"#;
     assert_eq!(problems("right.rs", right, &english), Vec::<String>::new());
 
-    let wrong = r#"a.trans("nope"); a.trans("greeting"); a.trans_with("greeting", &[("name", &n), ("age", &a)]);"#;
+    let wrong = r#"trans("nope"); trans("greeting"); trans_with("greeting", [("name", &n), ("age", &a)]);"#;
     assert_eq!(problems("wrong.rs", wrong, &english).len(), 3);
 
     let right = "t('greeting', { name: format(user, 'long') }); tc('members', count)";
@@ -277,6 +349,24 @@ fn the_checks_find_missing_keys_and_wrong_parameters() {
     assert_eq!(differences(&english, &other).len(), 3);
 }
 
+/// The `:name` placeholders of a text, or of the forms of a plural text.
+fn placeholders(message: &Value) -> BTreeSet<&str> {
+    match message {
+        Value::String(text) => text
+            .split(':')
+            .skip(1)
+            .map(|after| {
+                let end = after.find(|c: char| !c.is_ascii_alphanumeric() && c != '_');
+
+                &after[..end.unwrap_or(after.len())]
+            })
+            .filter(|name| name.starts_with(|c: char| c.is_ascii_lowercase()))
+            .collect(),
+        Value::Object(forms) => forms.values().flat_map(placeholders).collect(),
+        _ => BTreeSet::new(),
+    }
+}
+
 /// Keys that one file lacks, and texts whose placeholders differ.
 fn differences(english: &Messages, other: &Messages) -> Vec<String> {
     english
@@ -285,13 +375,9 @@ fn differences(english: &Messages, other: &Messages) -> Vec<String> {
         .collect::<BTreeSet<_>>()
         .into_iter()
         .filter_map(|key| match (english.get(key), other.get(key)) {
-            (Some(source), Some(translation)) => {
-                let same_kind = matches!(source, Message::Text(_)) == matches!(translation, Message::Text(_));
-                let has_other = !matches!(translation, Message::Plural(forms) if !forms.contains_key("other"));
-
-                (!same_kind || !has_other || source.placeholders() != translation.placeholders())
-                    .then(|| format!("`{key}` does not match the English text"))
-            }
+            (Some(source), Some(translation)) => (source.is_object() != translation.is_object()
+                || placeholders(source) != placeholders(translation))
+            .then(|| format!("`{key}` does not match the English text")),
             (Some(_), None) => Some(format!("`{key}` is missing")),
             _ => Some(format!("`{key}` is not in en.json")),
         })
@@ -323,7 +409,7 @@ fn problems(file: &str, source: &str, english: &Messages) -> Vec<String> {
                 continue;
             };
 
-            if matches!(message, Message::Plural(_)) != plural {
+            if message.is_object() != plural {
                 found.push(format!("{file}: `{function}` is the wrong function for `{key}`"));
                 continue;
             }
@@ -331,7 +417,7 @@ fn problems(file: &str, source: &str, english: &Messages) -> Vec<String> {
             let mut passed = position
                 .and_then(|position| arguments.get(position))
                 .map_or_else(BTreeSet::new, |list| parameter_names(list));
-            let mut expected = message.placeholders();
+            let mut expected = placeholders(message);
 
             if plural {
                 passed.remove("count");
@@ -347,6 +433,17 @@ fn problems(file: &str, source: &str, english: &Messages) -> Vec<String> {
     }
 
     found
+}
+
+/// Page calls for a key in a group that pages do not get.
+fn unshared(file: &str, source: &str) -> Vec<String> {
+    ["t", "tc"]
+        .into_iter()
+        .flat_map(|function| calls(source, function))
+        .filter_map(|arguments| literal(arguments.first()?))
+        .filter(|key| !PAGE_TEXT_GROUPS.contains(&key.split('.').next().unwrap_or(key)))
+        .map(|key| format!("{file}: add the group of `{key}` to PAGE_TEXT_GROUPS"))
+        .collect()
 }
 
 /// The arguments of each `function(...)` call.
@@ -406,6 +503,10 @@ fn literal(argument: &str) -> Option<&str> {
 
 /// The names in `{ a: 1, b }` or in `&[("a", &1), ("b", &b)]`.
 fn parameter_names(list: &str) -> BTreeSet<&str> {
+    if list == "()" {
+        return BTreeSet::new();
+    }
+
     let Some(open) = list.find(['{', '[']) else {
         return BTreeSet::from([list]);
     };

@@ -4,12 +4,11 @@ use laravel::http::middleware::PreventRequestForgery;
 use laravel::session::StartSession;
 use laravel::validation::PasswordRule;
 use laravel::{Application, inertia, model};
+use laravel_rust_localization::{LocalizationConfig, LocalizationExt, Source};
 
-use crate::config::localization::Localization;
 use crate::config::services::Proxies;
 use crate::http::envelope;
-use crate::http::middleware::{HandleInertiaRequests, example_middleware};
-use crate::lang::Languages;
+use crate::http::middleware::{HandleInertiaRequests, example_middleware, set_user_locale};
 use crate::models::User;
 use crate::routes;
 
@@ -24,18 +23,21 @@ pub fn configure() -> ApplicationBuilder {
         })
         .with_services(|app| {
             app.instance(PasswordRule::min(8).max(255).letters().mixed_case().numbers());
-            app.singleton(async |app| {
-                let config = app.config();
-
-                Languages::load(
-                    config.app.resource_path("lang"),
-                    &config.section::<Localization>().locale,
-                )
-            });
         })
-        // A bad language file stops the application at boot, not at the first request.
+        .with_localization_config(|localization| {
+            localization.lang_path = "resources/lang".into();
+            // No `?lang=` or cookie: the user's setting, then the browser's language.
+            localization.sources = vec![Source::AcceptLanguage];
+        })
+        // The package starts without language files, and pages then show the keys.
         .booted(async |app| {
-            app.resolve::<Languages>().await?;
+            let config = app.config();
+            let lang = &config.section::<LocalizationConfig>().lang_path;
+            let english = config.app.base_path.join(lang).join("en.json");
+
+            if !english.is_file() {
+                return Err(laravel::Error::msg(format!("{} is missing", english.display())));
+            }
 
             Ok(())
         })
@@ -57,7 +59,8 @@ pub fn configure() -> ApplicationBuilder {
             }
 
             middleware.web(|web| {
-                web.append(inertia::middleware(HandleInertiaRequests))
+                web.append(set_user_locale)
+                    .append(inertia::middleware(HandleInertiaRequests))
                     .append(example_middleware);
             });
 
@@ -65,7 +68,8 @@ pub fn configure() -> ApplicationBuilder {
             middleware.api(|api| {
                 api.append(EncryptCookies::default())
                     .append(StartSession)
-                    .append(PreventRequestForgery::default());
+                    .append(PreventRequestForgery::default())
+                    .append(set_user_locale);
             });
         })
         .with_errors(|errors, _| {

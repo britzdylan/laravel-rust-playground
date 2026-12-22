@@ -2,25 +2,25 @@ use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::lang;
 use crate::models::User;
+
+/// The groups of texts that pages get. The rest, such as validation and email texts, stays on the server.
+pub const PAGE_TEXT_GROUPS: &[&str] = &["auth"];
 
 pub struct HandleInertiaRequests;
 
 impl inertia::Middleware for HandleInertiaRequests {
     async fn share(&self, request: &Request) -> laravel::Result<Props> {
         let user: Option<User> = request.user().await?;
-        let language = lang::for_request(user.as_ref(), request.headers()).await?;
-        let locale = language.locale().to_owned();
-        let translations_key = format!("translations.{locale}");
-
-        Ok(props! {
+        let mut props = props! {
             name => laravel::config().app.name.clone(),
             auth => json!({ "user": user }),
             status => request.session().ok().and_then(|session| session.get::<String>("status")),
-            locale => locale,
-            translations => inertia::once(async move || language.messages().clone()).once_as(translations_key),
-        })
+        };
+        // Adds `locale`, `dir` and `translations`.
+        props.extend(laravel_rust_localization::inertia::shared(PAGE_TEXT_GROUPS));
+
+        Ok(props)
     }
 
     fn configure(&self, config: inertia::Config) -> inertia::Config {

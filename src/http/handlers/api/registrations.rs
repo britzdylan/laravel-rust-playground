@@ -14,7 +14,7 @@ pub async fn store(
     verification: EmailVerification<User>,
     Valid(form): Valid<Registration>,
 ) -> laravel::Result<Envelope<User>> {
-    let locale = lang::browser_language(&headers).await?;
+    let locale = lang::browser_language(&headers);
     let user = actions::auth::register(&auth, &verification, &form, locale).await?;
 
     Ok(Envelope::created("M_AUTH_REGISTER", user))

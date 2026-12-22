@@ -1,8 +1,8 @@
 use laravel::auth::Passwords;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel_rust_localization::trans;
 
-use crate::lang::Translator;
 use crate::models::User;
 
 #[laravel::input]
@@ -17,12 +17,8 @@ pub async fn create() -> Page {
     inertia::render("auth/ForgotPassword", props! {})
 }
 
-pub async fn store(
-    language: Translator,
-    passwords: Passwords<User>,
-    Valid(form): Valid<ForgotPassword>,
-) -> laravel::Result<Redirect> {
+pub async fn store(passwords: Passwords<User>, Valid(form): Valid<ForgotPassword>) -> laravel::Result<Redirect> {
     passwords.send_reset_link(&form.email).await?;
 
-    Ok(Redirect::back().with("status", language.trans("auth.forgot_password.link_sent")))
+    Ok(Redirect::back().with("status", trans("auth.forgot_password.link_sent")))
 }

@@ -1803,6 +1803,7 @@ dependencies = [
  "icu_locale_fallback",
  "icu_plurals",
  "icu_provider",
+ "serde",
  "writeable",
  "zerovec",
 ]
@@ -1812,6 +1813,21 @@ name = "icu_decimal_data"
 version = "2.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5595ab78370d48abd24a062f3db115d5108dd0b65634352036cae532aebb0df8"
+
+[[package]]
+name = "icu_locale"
+version = "2.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0493e48731671e9a251b8d5555e337c451088dfb08e179543e45bd28d6983d4d"
+dependencies = [
+ "icu_collections",
+ "icu_locale_core",
+ "icu_locale_data",
+ "icu_locale_fallback",
+ "icu_provider",
+ "tinystr",
+ "zerovec",
+]
 
 [[package]]
 name = "icu_locale_core"
@@ -1826,6 +1842,12 @@ dependencies = [
  "writeable",
  "zerovec",
 ]
+
+[[package]]
+name = "icu_locale_data"
+version = "2.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "52956d2a1d20a9ce7777efbadbc199782dae77bac8638597fee58a4e50382f1d"
 
 [[package]]
 name = "icu_locale_fallback"
@@ -2628,6 +2650,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "laravel-rust-localization"
+version = "0.7.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "718a3ef959e267e3efd799b6148e734f1ebba73301cc8489d00b67f12d8d47c9"
+dependencies = [
+ "fixed_decimal",
+ "icu_decimal",
+ "icu_locale",
+ "icu_plurals",
+ "icu_provider",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "laravel-rust-macro-support"
 version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2700,8 +2739,8 @@ dependencies = [
  "icu_datetime",
  "icu_decimal",
  "icu_locale_core",
- "icu_plurals",
  "laravel-rust",
+ "laravel-rust-localization",
  "mimalloc",
  "serde",
  "serde_json",
