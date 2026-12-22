@@ -8,8 +8,11 @@ use app::lang::{date, money, number};
 use app::mail::{PasswordChanged, ResetYourPassword, VerifyYourEmail, Welcome};
 use app::models::User;
 use laravel::mail;
+use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
-use laravel_rust_localization::{Locale, LocalizationConfig, PrefersLocale, in_locale_of, trans_choice};
+use laravel_rust_localization::{
+    Locale, LocalizationConfig, PrefersLocale, Translator, ValidationTranslator, in_locale_of, trans_choice,
+};
 use serde_json::{Value, json};
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
@@ -123,26 +126,167 @@ async fn a_page_and_a_server_message_use_a_second_language(app: Application) {
         );
 }
 
+/// A form's web path, its API path, and the input that both get.
+type FormCase<'a> = (&'a str, &'a str, &'a [(&'a str, &'a str)]);
+
+/// The messages of each field, from the JSON body or from the session of a web form.
+fn field_errors(response: &TestResponse) -> Value {
+    match response.session("errors") {
+        Some(forms) => forms["default"].clone(),
+        None => response.json()["errors"].clone(),
+    }
+}
+
+/// Each message as `(field, message)`.
+fn messages_of(errors: &Value) -> Vec<(String, String)> {
+    errors
+        .as_object()
+        .into_iter()
+        .flatten()
+        .flat_map(|(field, messages)| {
+            let messages = messages.as_array().into_iter().flatten();
+
+            messages.map(|message| (field.clone(), message.as_str().unwrap().to_owned()))
+        })
+        .collect()
+}
+
 #[laravel::test(app = with_german)]
-async fn validation_errors_use_the_language(app: Application) {
-    app.post("/register")
-        .header("accept-language", "de")
-        .header("referer", "http://localhost/register")
-        .form([("email", "nope")])
-        .follow_redirects()
-        .await
-        .assert_see("Das Feld email muss eine gültige E-Mail-Adresse sein.");
+async fn each_field_error_of_each_form_uses_the_language(app: Application) -> laravel::Result<()> {
+    let taken = User::factory().create().await?;
+    let long = "a".repeat(300);
+    let cases: [FormCase; 9] = [
+        ("/register", "/api/auth/register", &[]),
+        (
+            "/register",
+            "/api/auth/register",
+            &[
+                ("first_name", &long),
+                ("last_name", &long),
+                ("email", &taken.email),
+                ("password", "x"),
+                ("password_confirmation", "y"),
+            ],
+        ),
+        (
+            "/register",
+            "/api/auth/register",
+            &[
+                ("email", "nope"),
+                ("password", "1234567890"),
+                ("password_confirmation", "1234567890"),
+            ],
+        ),
+        ("/login", "/api/auth/login", &[]),
+        ("/login", "/api/auth/login", &[("email", "nope")]),
+        ("/forgot-password", "/api/auth/forgot-password", &[]),
+        ("/forgot-password", "/api/auth/forgot-password", &[("email", &long)]),
+        ("/reset-password", "/api/auth/reset-password", &[]),
+        ("/reset-password", "/api/auth/reset-password", &[("password", &long)]),
+    ];
+    let mut all = Vec::new();
 
-    let api = app
-        .post("/api/auth/register")
+    for (web, api, input) in cases {
+        let body: BTreeMap<&str, &str> = input.iter().copied().collect();
+        let page = app.post(web).header("accept-language", "de").form(input.to_vec()).await;
+        let json = app.post(api).header("accept-language", "de").json(&body).await;
+
+        let errors = field_errors(&page);
+        assert_eq!(errors, field_errors(&json), "{web} and {api} differ");
+        assert!(!messages_of(&errors).is_empty(), "{web} has no errors");
+        all.extend(messages_of(&errors));
+    }
+
+    // A browser form sends only text, so wrong types come from the API.
+    let wrong_types = app
+        .post("/api/auth/login")
         .header("accept-language", "de")
-        .json(json!({}))
+        .json(json!({ "email": 5, "password": true, "remember": "maybe" }))
         .await;
+    all.extend(messages_of(&field_errors(&wrong_types)));
 
-    assert_eq!(
-        api.json()["errors"]["password"][0],
-        "Das Feld password ist erforderlich."
+    for (field, message) in &all {
+        let name = format!("[de] {}", field.replace('_', " "));
+
+        assert!(
+            message.starts_with("[de] ") && message.contains(&name),
+            "{field}: {message}"
+        );
+    }
+
+    // Each rule that the application lists must show in at least one of these answers.
+    for (key, text) in english() {
+        let Some((_, after)) = text.as_str().and_then(|text| text.split_once(":attribute")) else {
+            continue;
+        };
+        let words = after.split(':').next().unwrap();
+
+        assert!(
+            key == "validation.invalid" || all.iter().any(|(_, message)| message.contains(words)),
+            "no form shows `{key}`"
+        );
+    }
+
+    Ok(())
+}
+
+#[laravel::test(app = with_german)]
+async fn sign_in_and_reset_errors_use_the_language(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let sign_in = async || {
+        let response = app
+            .post("/login")
+            .header("accept-language", "de")
+            .form([("email", user.email.as_str()), ("password", "wrong")])
+            .await;
+
+        messages_of(&field_errors(&response)).remove(0).1
+    };
+
+    assert_eq!(sign_in().await, "[de] These credentials do not match our records.");
+
+    for _ in 0..4 {
+        sign_in().await;
+    }
+
+    let throttled = sign_in().await;
+    assert!(
+        throttled.starts_with("[de] Too many login attempts. Please try again in "),
+        "{throttled}"
     );
+
+    let reset = app
+        .post("/reset-password")
+        .header("accept-language", "de")
+        .form([
+            ("token", "not-a-token"),
+            ("email", user.email.as_str()),
+            ("password", "NewSecret123"),
+            ("password_confirmation", "NewSecret123"),
+        ])
+        .await;
+    assert_eq!(
+        field_errors(&reset),
+        json!({ "email": ["[de] This password reset token is invalid."] })
+    );
+
+    // The last second has its own English sentence.
+    let translator = laravel::resolve::<Translator>().await?;
+    let templates = laravel::config()
+        .section::<LocalizationConfig>()
+        .validation_templates
+        .clone();
+    let one_second = ValidationTranslator::with_templates((*translator).clone(), templates).translate_message(
+        "email",
+        "Too many login attempts. Please try again in 1 second.",
+        &"de".parse().unwrap(),
+    );
+    assert_eq!(
+        one_second.as_deref(),
+        Some("[de] Too many login attempts. Please try again in 1 second.")
+    );
+
+    Ok(())
 }
 
 #[laravel::test(app = with_german)]
@@ -448,6 +592,53 @@ fn every_translation_call_has_a_key_and_the_right_parameters() {
 }
 
 #[test]
+fn every_rule_and_field_of_a_form_has_a_text() {
+    let english = english();
+    let needed: BTreeSet<String> = files(&Path::new(ROOT).join("src"))
+        .iter()
+        .flat_map(|path| form_keys(&fs::read_to_string(path).unwrap()))
+        .collect();
+    let missing: Vec<&String> = needed.iter().filter(|key| !english.contains_key(*key)).collect();
+
+    assert!(needed.contains("validation.required"), "no form was found");
+    assert_eq!(missing, Vec::<&String>::new(), "add these texts to en.json");
+}
+
+#[test]
+fn the_form_check_reads_fields_types_and_rules() {
+    let source = r#"
+#[laravel::input]
+#[validate(anyone)]
+pub struct Site {
+    #[validate(required, url, max_length(200))]
+    pub website: String,
+    #[serde(default)]
+    #[validate(
+        required,
+        integer
+    )]
+    pub visits: Option<u64>,
+}
+"#;
+
+    assert_eq!(
+        form_keys(source),
+        [
+            "validation.attributes.website",
+            "validation.required",
+            "validation.url",
+            "validation.max_length",
+            "validation.string",
+            "validation.attributes.visits",
+            "validation.required",
+            "validation.integer",
+            "validation.integer",
+        ]
+        .map(str::to_owned)
+    );
+}
+
+#[test]
 fn the_checks_find_missing_keys_and_wrong_parameters() {
     let english = messages(json!({
         "greeting": "Hello, :name",
@@ -587,6 +778,74 @@ fn fixed_attributes(file: &str, source: &str) -> Vec<String> {
                 .collect::<Vec<_>>()
         })
         .collect()
+}
+
+/// The texts that the forms in a file need: a name for each field, and a message for each rule and
+/// for the type of each field.
+fn form_keys(source: &str) -> Vec<String> {
+    let mut keys = Vec::new();
+
+    for marker in ["#[laravel::input]", "#[laravel::query]"] {
+        for (at, _) in source.match_indices(marker) {
+            let Some((_, body)) = source[at..].split_once('{') else {
+                continue;
+            };
+            let body = body.split_once("\n}").map_or(body, |(body, _)| body);
+            // The lines since the last field. A long attribute spans more than one.
+            let mut attributes = String::new();
+
+            for line in body.lines().map(str::trim) {
+                let field = line.strip_prefix("pub ").and_then(|field| field.split_once(':'));
+                let Some((name, kind)) = field else {
+                    attributes.push_str(line);
+                    continue;
+                };
+
+                keys.push(format!("validation.attributes.{name}"));
+                for arguments in calls(&attributes, "validate") {
+                    keys.extend(arguments.iter().flat_map(|rule| rule_keys(rule)));
+                }
+                keys.push(type_key(kind.trim().trim_end_matches(',')));
+                attributes.clear();
+            }
+        }
+    }
+
+    keys
+}
+
+fn rule_keys(rule: &str) -> Vec<String> {
+    let name = rule.split('(').next().unwrap_or(rule);
+    // `password` stands for the rules that `PasswordRule` sets in `src/app.rs`.
+    let names: &[&str] = match name {
+        "password" => &[
+            "min_length",
+            "max_length",
+            "max_bytes",
+            "password_letters",
+            "password_mixed_case",
+            "password_numbers",
+        ],
+        _ => &[name],
+    };
+
+    names.iter().map(|name| format!("validation.{name}")).collect()
+}
+
+fn type_key(kind: &str) -> String {
+    let kind = kind
+        .strip_prefix("Option<")
+        .and_then(|inner| inner.strip_suffix('>'))
+        .unwrap_or(kind);
+    let name = match kind {
+        "String" | "Password" => "string",
+        "bool" => "boolean",
+        "u8" | "u16" | "u32" | "u64" | "i8" | "i16" | "i32" | "i64" => "integer",
+        "f32" | "f64" => "numeric",
+        _ => panic!("add the message for the type `{kind}` to `type_key`"),
+    };
+
+    format!("validation.{name}")
 }
 
 /// The arguments of each `function(...)` call.
