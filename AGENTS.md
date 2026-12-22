@@ -45,6 +45,15 @@ The decision is from [issue #4](https://github.com/britzdylan/laravel-rust-playg
 - Only owners manage billing, members, the team name and team deletion.
 - Team pages use `/teams/{team}/...`. A user who is not a member gets 404.
 
+## Translations
+
+The decision is from [issue #5](https://github.com/britzdylan/laravel-rust-playground/issues/5). The framework has no translation support. [Issue #43](https://github.com/britzdylan/laravel-rust-playground/issues/43) adds it.
+
+- All text that a user sees comes from the language files: pages, titles, flash messages, emails and validation messages. Do not add new text to components, handlers or mailables.
+- English is the source language.
+- Emails and stored notifications use the language of the person who reads them.
+- An API `message` stays a code (`M_*`, `E_*`).
+
 ## Skills
 
 Load the relevant skill under `.agents/skills/` when working on these areas:
