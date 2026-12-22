@@ -63,7 +63,8 @@ How to use it:
 - Each email view extends `mail.base`, and its mailable has a `rights` field for the footer.
 - The error page has its own text for each status. It does not show the server's `message`.
 - Format money, dates and numbers on the server with `lang::money`, `lang::date` and `lang::number`, and send the text to the page.
-- The package translates the built-in validation messages into English and German. Put field names (`attributes`) and other languages in `resources/lang/<code>/validation.json`.
+- Field errors use the `validation.*` keys of the language file: a text for each rule and type that a form uses, `validation.attributes.<field>` for each field name, and the framework's sign-in and reset sentences. `tests/translations.rs` fails when a rule, type or field of a form has no key.
+- The package finds a message by its English text. For a new sentence from the framework or from a custom rule, add the sentence to `add_validation_template` (see `lang::FRAMEWORK_ERRORS`).
 - Write each key as a literal at the call. `tests/translations.rs` fails on a missing key, on wrong parameters and on a language file that does not match `en.json`.
 - `npm run check` fails on fixed text between tags in a component (`react/jsx-no-literals`). `tests/translations.rs` fails on a fixed `title`, `label`, `description`, `placeholder`, `alt` or `aria-label`.
 - The request language is `users.locale`, then `Accept-Language`, then `APP_LOCALE`.

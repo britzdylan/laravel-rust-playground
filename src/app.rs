@@ -10,7 +10,7 @@ use crate::config::services::Proxies;
 use crate::http::envelope;
 use crate::http::middleware::{HandleInertiaRequests, example_middleware, set_user_locale};
 use crate::models::User;
-use crate::routes;
+use crate::{lang, routes};
 
 laravel::db::migrations!(fn migrations = "database/migrations");
 
@@ -28,6 +28,10 @@ pub fn configure() -> ApplicationBuilder {
             localization.lang_path = "resources/lang".into();
             // No `?lang=` or cookie: the user's setting, then the browser's language.
             localization.sources = vec![Source::AcceptLanguage];
+
+            for (rule, english) in lang::FRAMEWORK_ERRORS {
+                localization.add_validation_template(rule, english);
+            }
         })
         // The package starts without language files, and pages then show the keys.
         .booted(async |app| {
