@@ -1,5 +1,6 @@
 use laravel::auth::Passwords;
 use laravel::hash::Password;
+use laravel::head::{self, Head};
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel_rust_localization::trans;
@@ -32,6 +33,12 @@ pub async fn create(
     Query(ResetLink { email }): Query<ResetLink>,
 ) -> laravel::Result<Page> {
     let valid = passwords.validate(&email, &token).await?.is_some();
+    let title = if valid {
+        trans("auth.reset_password.title")
+    } else {
+        trans("auth.reset_password.expired_title")
+    };
+    head::merge(Head::new().title(title));
 
     Ok(inertia::render(
         "auth/ResetPassword",

@@ -658,7 +658,7 @@ fn the_checks_find_missing_keys_and_wrong_parameters() {
     assert_eq!(problems("wrong.tsx", wrong, &english).len(), 5);
 
     let fixed = r#"<Head title="Laravel" /><TextField label="Email" name="email" aria-label="Close" />"#;
-    assert_eq!(fixed_attributes("fixed.tsx", fixed).len(), 2);
+    assert_eq!(fixed_attributes("fixed.tsx", fixed).len(), 3);
 
     let other = messages(json!({ "greeting": "Hallo, :vorname", "extra": "Zu viel" }));
     assert_eq!(differences(&english, &other).len(), 3);
@@ -763,8 +763,6 @@ fn unshared(file: &str, source: &str) -> Vec<String> {
 
 /// Attributes with fixed text for a user. The linter covers the text between tags.
 fn fixed_attributes(file: &str, source: &str) -> Vec<String> {
-    let product_names = ["Laravel"];
-
     ["alt", "aria-label", "description", "label", "placeholder", "title"]
         .into_iter()
         .flat_map(|attribute| {
@@ -773,7 +771,7 @@ fn fixed_attributes(file: &str, source: &str) -> Vec<String> {
             source
                 .match_indices(&opening)
                 .filter_map(|(at, _)| source[at + opening.len()..].split('"').next())
-                .filter(|value| !value.is_empty() && !product_names.contains(value))
+                .filter(|value| !value.is_empty())
                 .map(move |value| format!("{file}: translate {attribute}=\"{value}\""))
                 .collect::<Vec<_>>()
         })

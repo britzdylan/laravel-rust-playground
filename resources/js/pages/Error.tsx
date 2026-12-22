@@ -1,6 +1,7 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 
 import { useTranslation } from '../lang';
+import type { SharedProps } from '../types';
 
 interface Props {
     error: {
@@ -10,6 +11,7 @@ interface Props {
 
 export default function Error({ error }: Props) {
     const { t } = useTranslation();
+    const { name } = usePage<SharedProps>().props;
 
     function description(status: number): string {
         switch (status) {
@@ -35,7 +37,7 @@ export default function Error({ error }: Props) {
     return (
         <>
             {/* The framework's title for an error page is English. This one replaces it. */}
-            <Head title={text} />
+            <Head title={`${text} · ${name}`} />
 
             <div className="flex min-h-screen items-center justify-center bg-white px-6 text-[#1b1b18]">
                 <main className="flex items-center gap-4 text-[#706f6c]">

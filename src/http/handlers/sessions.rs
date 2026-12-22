@@ -1,8 +1,10 @@
 use laravel::auth::Auth;
 use laravel::hash::Password;
+use laravel::head::{self, Head};
 use laravel::inertia::{self, Inertia, Page, props};
 use laravel::prelude::*;
 use laravel::rate_limit::Limit;
+use laravel_rust_localization::trans;
 
 use crate::http::handlers::dashboard;
 use crate::models::User;
@@ -25,6 +27,8 @@ pub fn login_limit() -> Limit {
 
 #[laravel::auth::page(login)]
 pub async fn create() -> Page {
+    head::merge(Head::new().title(trans("auth.login.title")));
+
     inertia::render("auth/Login", props! {})
 }
 

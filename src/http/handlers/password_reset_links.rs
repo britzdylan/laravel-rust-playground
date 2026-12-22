@@ -1,4 +1,5 @@
 use laravel::auth::Passwords;
+use laravel::head::{self, Head};
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel_rust_localization::trans;
@@ -15,6 +16,8 @@ pub struct ForgotPassword {
 }
 
 pub async fn create() -> Page {
+    head::merge(Head::new().title(trans("auth.forgot_password.title")));
+
     inertia::render("auth/ForgotPassword", props! {})
 }
 

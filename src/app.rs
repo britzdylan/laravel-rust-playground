@@ -8,7 +8,7 @@ use laravel_rust_localization::{LocalizationConfig, LocalizationExt, Source};
 
 use crate::config::services::Proxies;
 use crate::http::envelope;
-use crate::http::middleware::{HandleInertiaRequests, example_middleware, set_user_locale};
+use crate::http::middleware::{HandleInertiaRequests, set_user_locale};
 use crate::models::User;
 use crate::{lang, routes};
 
@@ -49,11 +49,7 @@ pub fn configure() -> ApplicationBuilder {
             auth.session::<model::Users<User>>();
         })
         .with_routing(|routing, _| {
-            routing
-                .web(routes::web::routes)
-                .api(routes::api::routes)
-                .channels(routes::channels::routes)
-                .health("/up");
+            routing.web(routes::web::routes).api(routes::api::routes).health("/up");
         })
         .with_middleware(|middleware, config| {
             let proxies = &config.section::<Proxies>().trusted;
@@ -64,8 +60,7 @@ pub fn configure() -> ApplicationBuilder {
 
             middleware.web(|web| {
                 web.append(set_user_locale)
-                    .append(inertia::middleware(HandleInertiaRequests))
-                    .append(example_middleware);
+                    .append(inertia::middleware(HandleInertiaRequests));
             });
 
             // The API shares the web session cookie, since apps are served from one domain...

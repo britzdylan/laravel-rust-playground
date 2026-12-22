@@ -5,13 +5,13 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 ## Project Layout
 
 - `src/app.rs` — Application configuration (`Application::configure()`), migrations, auth, routing, and middleware.
-- `src/routes/` — Route definitions (`web.rs`, `api.rs`, `channels.rs`).
+- `src/routes/` — Route definitions (`web.rs`, `api.rs`). Add broadcast channels in `channels.rs`.
 - `src/http/handlers/` — Request handlers organized by resource.
 - `src/http/middleware/` — Application middleware (including `HandleInertiaRequests`).
 - `src/models/` — Database models and factories.
 - `src/config/` — Application configuration structs.
-- `src/console/` — Console commands.
-- `src/events/` & `src/listeners/` — Application events and listeners.
+- `src/listeners/` — Event listeners. Put the events of the application in `src/events/`.
+- `src/console/` — Console commands and the schedule, when the application has them.
 - `database/migrations/` — Database migrations.
 - `resources/js/pages/` — Inertia React page components.
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
@@ -62,6 +62,8 @@ How to use it:
 - Send verification and reset links with `actions::auth`, not with `send_link` or `send_reset_link`. The framework's two emails are English only.
 - Each email view extends `mail.base`, and its mailable has a `rights` field for the footer.
 - The error page has its own text for each status. It does not show the server's `message`.
+- Set each page title in its handler with `head::merge(Head::new().title(trans(..)))`. The framework adds ` · APP_NAME`. A page does not set `<Head title>`; only `Error.tsx` does, to translate the framework's title.
+- Use `APP_NAME` (the `name` prop, or `app.name` on the server) where the product name shows.
 - Format money, dates and numbers on the server with `lang::money`, `lang::date` and `lang::number`, and send the text to the page.
 - Field errors use the `validation.*` keys of the language file: a text for each rule and type that a form uses, `validation.attributes.<field>` for each field name, and the framework's sign-in and reset sentences. `tests/translations.rs` fails when a rule, type or field of a form has no key.
 - The package finds a message by its English text. For a new sentence from the framework or from a custom rule, add the sentence to `add_validation_template` (see `lang::FRAMEWORK_ERRORS`).
