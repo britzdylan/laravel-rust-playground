@@ -47,12 +47,21 @@ The decision is from [issue #4](https://github.com/britzdylan/laravel-rust-playg
 
 ## Translations
 
-The decision is from [issue #5](https://github.com/britzdylan/laravel-rust-playground/issues/5). The framework has no translation support. [Issue #43](https://github.com/britzdylan/laravel-rust-playground/issues/43) adds it.
+The decision is from [issue #5](https://github.com/britzdylan/laravel-rust-playground/issues/5). The framework has no translation support, so `src/lang.rs` and `resources/js/lang.ts` add it.
 
 - All text that a user sees comes from the language files: pages, titles, flash messages, emails and validation messages. Do not add new text to components, handlers or mailables.
-- English is the source language.
-- Emails and stored notifications use the language of the person who reads them.
+- English is the source language. Emails and stored notifications use the language of the person who reads them.
 - An API `message` stays a code (`M_*`, `E_*`).
+
+How to use it:
+
+- `resources/lang/<code>.json` holds one language, with flat keys such as `auth.login.title`. A parameter is `:name`. A plural text is an object with CLDR forms: `{"one": ":count team", "other": ":count teams"}`.
+- Pages call `const { t, tc, number, date } = useTranslation()`.
+- A handler takes a `Translator` argument and calls `trans`, `trans_with` or `trans_choice`. Without a request, call `lang::translator(user.locale.as_deref())`.
+- Make the text of a queued email with the recipient's translator before the email goes on the queue (see `Welcome` in `src/mail.rs`).
+- Format money on the server with `Translator::money`, and send the text to the page.
+- Write each key as a literal at the call. `tests/translations.rs` fails on a missing key, on wrong parameters and on a language file that does not match `en.json`.
+- The request language is `users.locale`, then `Accept-Language`, then `APP_LOCALE`.
 
 ## Skills
 

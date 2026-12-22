@@ -1,0 +1,18 @@
+{
+    "auth.forgot_password.link_sent": "If that email has an account, we've sent it a password reset link.",
+    "auth.login.description": "Welcome back. Enter your email and password.",
+    "auth.login.email": "Email",
+    "auth.login.forgot_password": "Forgot password?",
+    "auth.login.no_account": "No account yet?",
+    "auth.login.password": "Password",
+    "auth.login.remember": "Remember me",
+    "auth.login.sign_up": "Sign up",
+    "auth.login.submit": "Log in",
+    "auth.login.title": "Log in",
+    "format.money": ":currency :amount",
+    "mail.footer.rights": "All rights reserved.",
+    "mail.welcome.action": "Go to your dashboard",
+    "mail.welcome.body": "Your email address is verified and your account is ready to use.",
+    "mail.welcome.heading": "Welcome, :name",
+    "mail.welcome.subject": "Welcome aboard"
+}

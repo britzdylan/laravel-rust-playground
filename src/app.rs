@@ -5,9 +5,11 @@ use laravel::session::StartSession;
 use laravel::validation::PasswordRule;
 use laravel::{Application, inertia, model};
 
+use crate::config::localization::Localization;
 use crate::config::services::Proxies;
 use crate::http::envelope;
 use crate::http::middleware::{HandleInertiaRequests, example_middleware};
+use crate::lang::Languages;
 use crate::models::User;
 use crate::routes;
 
@@ -22,6 +24,20 @@ pub fn configure() -> ApplicationBuilder {
         })
         .with_services(|app| {
             app.instance(PasswordRule::min(8).max(255).letters().mixed_case().numbers());
+            app.singleton(async |app| {
+                let config = app.config();
+
+                Languages::load(
+                    config.app.resource_path("lang"),
+                    &config.section::<Localization>().locale,
+                )
+            });
+        })
+        // A bad language file stops the application at boot, not at the first request.
+        .booted(async |app| {
+            app.resolve::<Languages>().await?;
+
+            Ok(())
         })
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
