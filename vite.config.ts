@@ -11,7 +11,6 @@ export default defineConfig(({ isSsrBuild }) => ({
             'bootstrap/ssr/**',
             'storage/**',
             'target/**',
-            'patches/**',
             'test-results/**',
             '.claude/skills/**',
         ],
@@ -24,7 +23,7 @@ export default defineConfig(({ isSsrBuild }) => ({
         printWidth: 120,
         tabWidth: 4,
         singleQuote: true,
-        ignorePatterns: ['**/*.md', 'patches/**', 'resources/views/**', '.claude/skills/**'],
+        ignorePatterns: ['**/*.md', 'resources/views/**', '.claude/skills/**'],
     },
     plugins: lazyPlugins(() => [
         laravel({

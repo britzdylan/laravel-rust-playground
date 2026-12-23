@@ -1614,17 +1614,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "hostname"
-version = "0.4.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "617aaa3557aef3810a6369d0a99fac8a080891b68bd9f9812a1eeda0c0730cbd"
-dependencies = [
- "cfg-if",
- "libc",
- "windows-link 0.2.1",
-]
-
-[[package]]
 name = "http"
 version = "1.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2786,11 +2775,12 @@ dependencies = [
  "icu_datetime",
  "icu_decimal",
  "icu_locale_core",
+ "idna",
  "laravel-rust",
+ "lettre",
  "mimalloc",
  "serde",
  "serde_json",
- "smtp-for-laravel",
  "thiserror",
  "tokio",
  "tracing",
@@ -2981,7 +2971,6 @@ dependencies = [
  "email_address",
  "futures-io",
  "futures-util",
- "hostname",
  "idna",
  "nom",
  "percent-encoding",
@@ -4109,17 +4098,6 @@ name = "smawk"
 version = "0.3.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e8e2fb0f499abb4d162f2bedad68f5ef91a1682b5a03596ddb67efd37768d100"
-
-[[package]]
-name = "smtp-for-laravel"
-version = "0.3.0"
-dependencies = [
- "idna",
- "laravel-rust",
- "laravel-rust-queue",
- "lettre",
- "tokio",
-]
 
 [[package]]
 name = "socket2"

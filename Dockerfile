@@ -22,7 +22,6 @@ RUN apt-get update \
 
 COPY Cargo.toml Cargo.lock build.rs ./
 COPY packages ./packages
-COPY patches ./patches
 COPY database ./database
 COPY resources/views ./resources/views
 COPY src ./src
