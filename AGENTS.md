@@ -61,7 +61,7 @@ The decision is from [issue #7](https://github.com/britzdylan/laravel-rust-playg
 
 - A JSON endpoint answers with `Envelope`: `success`, `message` and `data`. An error comes from `envelope::fail(status, code)`, and `render_error` gives every other error the same shape.
 - `message` is a code from `src/http/codes.rs`. Add a new code there, with its English text `codes.<CODE>` in `en.json`. A page shows the text of a code with `codeText(code)`.
-- A list takes `Query<ListQuery>` and gets its page from `list.paginate(query, &RULES)`. Its `ListRules` names the columns that `search` and `sort` can use.
+- A list takes `Query<ListQuery>` and gets its page from `list.paginate(query, &RULES)`. Its `ListRules` names the columns that `search` and `sort` can use. They are columns of the model's table, not of a joined table.
 - An API list answers with `Envelope::page`, which adds `meta`: `page`, `per_page`, `total` and `last_page`. A web page gets the paginator as it is, and `Pagination` takes it.
 - `per_page` is 15 by default and 100 at most. A wrong value of a list parameter gives the default, not an error.
 - Do not put text of a request into `like`, `order_by` or raw SQL. For a text search, use `contains`, which matches `%` and `_` as they are.
