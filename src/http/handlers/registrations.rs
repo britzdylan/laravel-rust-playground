@@ -1,14 +1,13 @@
 use laravel::auth::{Auth, EmailVerification};
-use laravel::axum::http::HeaderMap;
 use laravel::hash::Password;
 use laravel::head::{self, Head};
 use laravel::inertia::{self, Page, props};
+use laravel::lang;
 use laravel::prelude::*;
-use laravel_rust_localization::trans;
 
 use crate::actions;
 use crate::http::handlers::email_verifications;
-use crate::lang;
+use crate::lang::account_locale;
 use crate::models::User;
 
 #[laravel::input]
@@ -26,18 +25,17 @@ pub struct Registration {
 }
 
 pub async fn create() -> Page {
-    head::merge(Head::new().title(trans("auth.register.title")));
+    head::merge(Head::new().title(lang::get!("Create an account")));
 
     inertia::render("auth/Register", props! {})
 }
 
 pub async fn store(
-    headers: HeaderMap,
     auth: Auth<User>,
     verification: EmailVerification<User>,
     Valid(form): Valid<Registration>,
 ) -> laravel::Result<Redirect> {
-    let locale = lang::browser_language(&headers);
+    let locale = account_locale();
 
     actions::auth::register(&auth, &verification, &form, locale).await?;
 

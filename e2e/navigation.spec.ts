@@ -9,11 +9,10 @@ import {
     expectFitsEachScreen,
     mainNavigation,
     signOut,
-    text,
 } from './support';
 
-const dashboardLink = (within: Locator) => within.getByRole('link', { name: text('dashboard.title'), exact: true });
-const settingsLink = (within: Locator) => within.getByRole('link', { name: text('layout.settings'), exact: true });
+const dashboardLink = (within: Locator) => within.getByRole('link', { name: 'Dashboard', exact: true });
+const settingsLink = (within: Locator) => within.getByRole('link', { name: 'Settings', exact: true });
 
 /** Press `Tab` until the target has the focus. A target that the keyboard cannot reach fails. */
 async function tabTo(page: Page, target: Locator): Promise<void> {
@@ -39,9 +38,9 @@ test('US2 a user moves around with the sidebar and the account menu', async ({ p
     test.slow();
     const email = await createAccount(page, request);
     const navigation = mainNavigation(page);
-    const toggle = page.getByRole('button', { name: text('ui.sidebar.toggle') });
-    const sidebar = page.getByRole('dialog', { name: text('ui.sidebar.title') });
-    const closeMenu = page.getByRole('button', { name: text('layout.close_menu') });
+    const toggle = page.getByRole('button', { name: 'Toggle Sidebar' });
+    const sidebar = page.getByRole('dialog', { name: 'Sidebar' });
+    const closeMenu = page.getByRole('button', { name: 'Close menu' });
     let applicationName = '';
 
     await test.step('US2.1 the sidebar on a wide screen', async () => {
@@ -68,11 +67,8 @@ test('US2 a user moves around with the sidebar and the account menu', async ({ p
         await expect(settingsLink(navigation)).toHaveAttribute('aria-current', 'page');
         await expect(dashboardLink(navigation)).not.toHaveAttribute('aria-current', 'page');
 
-        const settings = page.getByRole('navigation', { name: text('settings.navigation'), exact: true });
-        await expect(settings.getByRole('link', { name: text('settings.appearance.title') })).toHaveAttribute(
-            'aria-current',
-            'page',
-        );
+        const settings = page.getByRole('navigation', { name: 'Settings', exact: true });
+        await expect(settings.getByRole('link', { name: 'Appearance' })).toHaveAttribute('aria-current', 'page');
     });
 
     await test.step('the sidebar changes at 768 px, and the name of the account menu at 640 px', async () => {
@@ -87,10 +83,10 @@ test('US2 a user moves around with the sidebar and the account menu', async ({ p
         await expect(navigation).toBeHidden();
 
         await page.setViewportSize({ width: 640, height: 800 });
-        await expect(accountMenu(page)).toHaveAccessibleName(`${text('layout.account_menu')} Ada`);
+        await expect(accountMenu(page)).toHaveAccessibleName(`${'Account menu'} Ada`);
 
         await page.setViewportSize({ width: 639, height: 800 });
-        await expect(accountMenu(page)).toHaveAccessibleName(text('layout.account_menu'));
+        await expect(accountMenu(page)).toHaveAccessibleName('Account menu');
     });
 
     await test.step('US2.9 Control+b does nothing', async () => {
@@ -114,19 +110,19 @@ test('US2 a user moves around with the sidebar and the account menu', async ({ p
     await test.step('US2.5 the skip link is the first stop of the keyboard', async () => {
         await page.goto('/dashboard');
         await page.keyboard.press('Tab');
-        await expect(page.getByRole('link', { name: text('layout.skip_to_content') })).toBeFocused();
+        await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
         await page.keyboard.press('Enter');
         await expect(page.locator('#content')).toBeFocused();
     });
 
     await test.step('US2.5 the keyboard opens the account menu and moves in it', async () => {
         await page.goto('/dashboard');
-        await expect(accountMenu(page)).toHaveAccessibleName(`${text('layout.account_menu')} Ada`);
+        await expect(accountMenu(page)).toHaveAccessibleName(`${'Account menu'} Ada`);
         await tabTo(page, accountMenu(page));
         await page.keyboard.press('Enter');
-        await expect(page.getByRole('menuitem', { name: text('layout.settings') })).toBeFocused();
+        await expect(page.getByRole('menuitem', { name: 'Settings' })).toBeFocused();
         await page.keyboard.press('ArrowDown');
-        await expect(page.getByRole('menuitem', { name: text('auth.logout') })).toBeFocused();
+        await expect(page.getByRole('menuitem', { name: 'Log out' })).toBeFocused();
     });
 
     await test.step('US2.2 the sidebar on a narrow screen', async () => {
@@ -139,14 +135,14 @@ test('US2 a user moves around with the sidebar and the account menu', async ({ p
         await expect(sidebar).toBeVisible();
         await expect(sidebar.getByText(applicationName, { exact: true })).toBeVisible();
         await expect(dashboardLink(mainNavigation(sidebar))).toHaveAttribute('aria-current', 'page');
-        await expect(sidebar.getByRole('button', { name: text('layout.close_menu') })).toBeVisible();
+        await expect(sidebar.getByRole('button', { name: 'Close menu' })).toBeVisible();
 
         await settingsLink(mainNavigation(sidebar)).click();
         await expect(page).toHaveURL('/settings/appearance');
         await expect(sidebar).toBeHidden();
 
         await toggle.click();
-        await sidebar.getByRole('button', { name: text('layout.close_menu') }).click();
+        await sidebar.getByRole('button', { name: 'Close menu' }).click();
         await expect(sidebar).toBeHidden();
         await expect(page).toHaveURL('/settings/appearance');
     });
@@ -171,8 +167,8 @@ test('US2 a user moves around with the sidebar and the account menu', async ({ p
     });
 
     const screens = [
-        { size: NARROW, name: text('layout.account_menu') },
-        { size: WIDE, name: `${text('layout.account_menu')} Ada` },
+        { size: NARROW, name: 'Account menu' },
+        { size: WIDE, name: `${'Account menu'} Ada` },
     ];
 
     for (const { size, name } of screens) {
@@ -187,8 +183,8 @@ test('US2 a user moves around with the sidebar and the account menu', async ({ p
             await expect(menu).toContainText('Ada Lovelace');
             await expect(menu).toContainText(email);
             await expect(items).toHaveCount(2);
-            await expect(items.nth(0)).toHaveAccessibleName(text('layout.settings'));
-            await expect(items.nth(1)).toHaveAccessibleName(text('auth.logout'));
+            await expect(items.nth(0)).toHaveAccessibleName('Settings');
+            await expect(items.nth(1)).toHaveAccessibleName('Log out');
 
             await page.keyboard.press('Escape');
             await expect(menu).toBeHidden();
@@ -217,8 +213,8 @@ test('US2 a user moves around with the sidebar and the account menu', async ({ p
         const tab = await context.newPage();
         const browser = await context.newCDPSession(tab);
         const inTab = mainNavigation(tab);
-        const tabToggle = tab.getByRole('button', { name: text('ui.sidebar.toggle') });
-        const tabSidebar = tab.getByRole('dialog', { name: text('ui.sidebar.title') });
+        const tabToggle = tab.getByRole('button', { name: 'Toggle Sidebar' });
+        const tabSidebar = tab.getByRole('dialog', { name: 'Sidebar' });
 
         const openDashboard = async (fontSize: number, width: number, wide: boolean) => {
             await browser.send('Page.setFontSizes', { fontSizes: { standard: fontSize } });
@@ -238,7 +234,7 @@ test('US2 a user moves around with the sidebar and the account menu', async ({ p
 
         await tabToggle.click();
         await expect(mainNavigation(tabSidebar)).toBeInViewport();
-        await expect(tabSidebar.getByRole('button', { name: text('layout.close_menu') })).toBeVisible();
+        await expect(tabSidebar.getByRole('button', { name: 'Close menu' })).toBeVisible();
 
         // (b) 48rem is 576 px.
         await openDashboard(12, 700, true);

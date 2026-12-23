@@ -6,7 +6,7 @@ export default function Appearance() {
     const { t } = useTranslation();
 
     return (
-        <SettingsLayout title={t('settings.appearance.title')} description={t('settings.appearance.description')}>
+        <SettingsLayout title={t('Appearance')} description={t('Choose the theme for this browser.')}>
             <ThemeSwitch />
         </SettingsLayout>
     );

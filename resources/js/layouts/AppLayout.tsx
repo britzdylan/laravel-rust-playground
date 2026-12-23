@@ -26,12 +26,12 @@ function Navigation() {
     const { t } = useTranslation();
     const { setOpenMobile } = useSidebar();
     const links = [
-        { href: '/dashboard', label: t('dashboard.title') },
-        { href: '/settings', label: t('layout.settings') },
+        { href: '/dashboard', label: t('Dashboard') },
+        { href: '/settings', label: t('Settings') },
     ];
 
     return (
-        <nav aria-label={t('layout.main_navigation')}>
+        <nav aria-label={t('Main')}>
             <SidebarMenu className="gap-1">
                 {links.map((link) => {
                     const current = url.startsWith(link.href);
@@ -72,7 +72,7 @@ function AppSidebar() {
                     <Button
                         variant="ghost"
                         size="icon-sm"
-                        aria-label={t('layout.close_menu')}
+                        aria-label={t('Close menu')}
                         onClick={() => setOpenMobile(false)}
                     >
                         <XIcon />
@@ -103,7 +103,7 @@ export default function AppLayout({ title, children }: Props) {
                 href="#content"
                 className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-20 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground"
             >
-                {t('layout.skip_to_content')}
+                {t('Skip to content')}
             </a>
 
             <AppSidebar />

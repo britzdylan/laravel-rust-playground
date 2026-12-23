@@ -4,13 +4,12 @@ use laravel::http::middleware::PreventRequestForgery;
 use laravel::session::StartSession;
 use laravel::validation::PasswordRule;
 use laravel::{Application, inertia, model};
-use laravel_rust_localization::{LocalizationConfig, LocalizationExt, Source};
 
 use crate::config::services::Proxies;
 use crate::http::envelope;
-use crate::http::middleware::{HandleInertiaRequests, add_log_context, set_user_locale};
+use crate::http::middleware::{HandleInertiaRequests, add_log_context, localize};
 use crate::models::User;
-use crate::{lang, routes};
+use crate::routes;
 
 laravel::db::migrations!(fn migrations = "database/migrations");
 
@@ -23,27 +22,6 @@ pub fn configure() -> ApplicationBuilder {
         })
         .with_services(|app| {
             app.instance(PasswordRule::min(8).max(255).letters().mixed_case().numbers());
-        })
-        .with_localization_config(|localization| {
-            localization.lang_path = "resources/lang".into();
-            // No `?lang=` or cookie: the user's setting, then the browser's language.
-            localization.sources = vec![Source::AcceptLanguage];
-
-            for (rule, english) in lang::FRAMEWORK_ERRORS {
-                localization.add_validation_template(rule, english);
-            }
-        })
-        // The package starts without language files, and pages then show the keys.
-        .booted(async |app| {
-            let config = app.config();
-            let lang = &config.section::<LocalizationConfig>().lang_path;
-            let english = config.app.base_path.join(lang).join("en.json");
-
-            if !english.is_file() {
-                return Err(laravel::Error::msg(format!("{} is missing", english.display())));
-            }
-
-            Ok(())
         })
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
@@ -64,7 +42,7 @@ pub fn configure() -> ApplicationBuilder {
 
             middleware.web(|web| {
                 web.append(add_log_context)
-                    .append(set_user_locale)
+                    .append(localize)
                     .append(inertia::middleware(HandleInertiaRequests));
             });
 
@@ -74,7 +52,7 @@ pub fn configure() -> ApplicationBuilder {
                     .append(StartSession)
                     .append(PreventRequestForgery::default())
                     .append(add_log_context)
-                    .append(set_user_locale);
+                    .append(localize);
             });
         })
         // The app is open to the internet, so a client must not choose the IDs of its traces.

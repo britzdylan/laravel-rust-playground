@@ -1,11 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { accountMenu, createAccount, text } from './support';
+import { accountMenu, createAccount } from './support';
 
-const themeGroup = (page: Page) => page.getByRole('group', { name: text('settings.appearance.theme') });
+const themeGroup = (page: Page) => page.getByRole('group', { name: 'Theme' });
 
 function radio(page: Page, choice: 'light' | 'dark' | 'system') {
-    return themeGroup(page).getByRole('radio', { name: text(`settings.appearance.${choice}`), exact: true });
+    const names = { light: 'Light', dark: 'Dark', system: 'System' };
+
+    return themeGroup(page).getByRole('radio', { name: names[choice], exact: true });
 }
 
 test('US4 a user chooses the theme, and the choice stays', async ({ page, request, context }) => {
@@ -18,9 +20,9 @@ test('US4 a user chooses the theme, and the choice stays', async ({ page, reques
 
         const radios = themeGroup(page).getByRole('radio');
         await expect(radios).toHaveCount(3);
-        await expect(radios.nth(0)).toHaveAccessibleName(text('settings.appearance.light'));
-        await expect(radios.nth(1)).toHaveAccessibleName(text('settings.appearance.dark'));
-        await expect(radios.nth(2)).toHaveAccessibleName(text('settings.appearance.system'));
+        await expect(radios.nth(0)).toHaveAccessibleName('Light');
+        await expect(radios.nth(1)).toHaveAccessibleName('Dark');
+        await expect(radios.nth(2)).toHaveAccessibleName('System');
         await expect(radio(page, 'system')).toBeChecked();
     });
 
@@ -112,9 +114,9 @@ test('US4 a user chooses the theme, and the choice stays', async ({ page, reques
         await expect(html).toContainClass('dark');
 
         await accountMenu(page).click();
-        await page.getByRole('menuitem', { name: text('auth.logout') }).click();
+        await page.getByRole('menuitem', { name: 'Log out' }).click();
         await expect(page).toHaveURL('/');
-        await expect(page.getByRole('heading', { name: text('welcome.heading') })).toBeVisible();
+        await expect(page.getByRole('heading', { name: "Let's get started" })).toBeVisible();
         await expect(html).toContainClass('dark');
 
         await page.reload();

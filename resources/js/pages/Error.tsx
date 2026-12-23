@@ -17,19 +17,19 @@ export default function Error({ error }: Props) {
     function description(status: number): string {
         switch (status) {
             case 403:
-                return t('error.forbidden');
+                return t('Forbidden');
             case 404:
-                return t('error.not_found');
+                return t('Not Found');
             case 419:
-                return t('error.page_expired');
+                return t('Page Expired');
             case 429:
-                return t('error.too_many_requests');
+                return t('Too Many Requests');
             case 500:
-                return t('error.server');
+                return t('Server Error');
             case 503:
-                return t('error.unavailable');
+                return t('Service Unavailable');
             default:
-                return t('error.unknown');
+                return t('Something went wrong.');
         }
     }
 

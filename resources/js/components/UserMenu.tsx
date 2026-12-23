@@ -27,7 +27,7 @@ export default function UserMenu() {
     return (
         <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="ghost" />}>
-                <span className="sr-only">{t('layout.account_menu')}</span>
+                <span className="sr-only">{t('Account menu')}</span>
                 <Avatar size="sm" aria-hidden>
                     <AvatarFallback className="uppercase">
                         {first_name.charAt(0)}
@@ -47,8 +47,8 @@ export default function UserMenu() {
                     </DropdownMenuLabel>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem render={<Link href="/settings" />}>{t('layout.settings')}</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => router.post('/logout')}>{t('auth.logout')}</DropdownMenuItem>
+                <DropdownMenuItem render={<Link href="/settings" />}>{t('Settings')}</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => router.post('/logout')}>{t('Log out')}</DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>
     );

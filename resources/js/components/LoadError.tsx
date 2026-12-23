@@ -8,11 +8,11 @@ export default function LoadError({ onRetry }: { onRetry: () => void }) {
     return (
         <Empty role="alert" className="border">
             <EmptyHeader>
-                <EmptyDescription>{t('ui.load_error.message')}</EmptyDescription>
+                <EmptyDescription>{t('We could not load this.')}</EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
                 <Button variant="outline" onClick={onRetry}>
-                    {t('ui.load_error.retry')}
+                    {t('Try again')}
                 </Button>
             </EmptyContent>
         </Empty>

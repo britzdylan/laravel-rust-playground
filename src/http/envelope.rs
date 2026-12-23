@@ -2,9 +2,8 @@ use laravel::http::middleware::TokenMismatch;
 use laravel::pagination::Paginator;
 use laravel::prelude::*;
 use laravel::validation::InvalidInput;
-use laravel_rust_localization::{LocalizationConfig, Scope, ValidationTranslator};
 use serde::Serialize;
-use serde_json::{Value, json};
+use serde_json::json;
 
 use crate::http::codes::{self, Code};
 
@@ -110,25 +109,10 @@ pub fn render_error(response: Response, error: &laravel::Error, request: &Reques
     });
 
     if let Some(invalid) = error.downcast_ref::<InvalidInput>() {
-        body["errors"] = translated(invalid);
+        body["errors"] = json!(invalid);
     }
 
     response.with_body(Json(body))
-}
-
-/// The package translates the framework's own response, which the envelope replaces.
-fn translated(errors: &InvalidInput) -> Value {
-    let translated = Scope::current().and_then(|scope| {
-        // The templates that the application registers, which the package's own response gets too.
-        let templates = laravel::config()
-            .section::<LocalizationConfig>()
-            .validation_templates
-            .clone();
-
-        ValidationTranslator::with_templates(scope.translator().clone(), templates).translate(errors, scope.locale())
-    });
-
-    json!(translated.as_ref().unwrap_or(errors))
 }
 
 fn answers_json(path: &str) -> bool {

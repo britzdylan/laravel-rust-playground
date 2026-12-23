@@ -1,8 +1,8 @@
 use laravel::auth::Passwords;
 use laravel::head::{self, Head};
 use laravel::inertia::{self, Page, props};
+use laravel::lang;
 use laravel::prelude::*;
-use laravel_rust_localization::trans;
 
 use crate::actions::auth::send_reset_link;
 use crate::models::User;
@@ -16,7 +16,7 @@ pub struct ForgotPassword {
 }
 
 pub async fn create() -> Page {
-    head::merge(Head::new().title(trans("auth.forgot_password.title")));
+    head::merge(Head::new().title(lang::get!("Forgot your password?")));
 
     inertia::render("auth/ForgotPassword", props! {})
 }
@@ -24,5 +24,8 @@ pub async fn create() -> Page {
 pub async fn store(passwords: Passwords<User>, Valid(form): Valid<ForgotPassword>) -> laravel::Result<Redirect> {
     send_reset_link(&passwords, &form.email).await?;
 
-    Ok(Redirect::back().with("status", trans("auth.forgot_password.link_sent")))
+    Ok(Redirect::back().with(
+        "status",
+        lang::get!("If that email has an account, we've sent it a password reset link."),
+    ))
 }

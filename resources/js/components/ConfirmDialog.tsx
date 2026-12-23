@@ -45,7 +45,7 @@ export default function ConfirmDialog({
                     <AlertDialogDescription>{description}</AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel ref={cancel}>{t('ui.cancel')}</AlertDialogCancel>
+                    <AlertDialogCancel ref={cancel}>{t('Cancel')}</AlertDialogCancel>
                     <AlertDialogAction
                         variant={destructive ? 'destructive' : 'default'}
                         disabled={processing}

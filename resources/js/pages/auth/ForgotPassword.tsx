@@ -9,12 +9,15 @@ export default function ForgotPassword() {
     const { t } = useTranslation();
 
     return (
-        <AuthLayout title={t('auth.forgot_password.title')} description={t('auth.forgot_password.description')}>
+        <AuthLayout
+            title={t('Forgot your password?')}
+            description={t("Enter your email and we'll send you a reset link.")}
+        >
             <Form action="/forgot-password" method="post" className="flex flex-col gap-4">
                 {({ errors, processing }) => (
                     <>
                         <Input
-                            label={t('auth.fields.email')}
+                            label={t('Email')}
                             name="email"
                             type="email"
                             autoComplete="username"
@@ -24,14 +27,14 @@ export default function ForgotPassword() {
                         />
 
                         <Button type="submit" disabled={processing}>
-                            {t('auth.forgot_password.submit')}
+                            {t('Send reset link')}
                         </Button>
                     </>
                 )}
             </Form>
 
             <Link href="/login" className="text-sm underline underline-offset-4">
-                {t('auth.forgot_password.back')}
+                {t('Back to log in')}
             </Link>
         </AuthLayout>
     );

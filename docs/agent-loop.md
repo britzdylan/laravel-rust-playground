@@ -24,7 +24,7 @@ Claude Code asks for permission as usual. To accept file edits without a questio
 | `story-planner` | Writes the spec from the issue | `docs/specs/` | `writing-laravel-rust-apps`, `checking-for-packages` |
 | `backend` | Rust, database, mail views, configuration, framework upgrades | `src/`, `database/`, `resources/views/`, `packages/`, project files | framework, database, validation, auth, queues |
 | `frontend` | React and TypeScript | `resources/js/`, `resources/css/`, `public/`, npm and Vite files | `inertia-frontend` |
-| `translator` | Adds and checks all texts | `resources/lang/` | `translating-the-application` |
+| `translator` | Adds and checks all texts | `lang/` | `translating-the-application` |
 | `tester` | Writes and runs all tests from the spec | `tests/`, `e2e/`, `playwright.config.ts` | `testing-laravel-rust-apps`, `writing-browser-tests` |
 | `reviewer` | Compares the changes with the spec | nothing | framework, validation, auth |
 

@@ -32,8 +32,8 @@ export default function Pagination({ current_page, last_page, prev_page_url, nex
                 </PaginationItem>
                 <PaginationItem className="text-sm text-muted-foreground">
                     {last_page
-                        ? t('ui.pagination.page_of', { page, pages: number(last_page) })
-                        : t('ui.pagination.page', { page })}
+                        ? t('Page :page of :pages', { page, pages: number(last_page) })
+                        : t('Page :page', { page })}
                 </PaginationItem>
                 <PaginationItem>
                     <PaginationNext href={next_page_url} preserveScroll />

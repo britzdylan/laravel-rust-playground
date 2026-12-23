@@ -12,7 +12,7 @@ function Pagination({ className, ...props }: React.ComponentProps<'nav'>) {
     return (
         <nav
             role="navigation"
-            aria-label={t('ui.pagination.label')}
+            aria-label={t('Pagination')}
             data-slot="pagination"
             className={cn('mx-auto flex w-full justify-center', className)}
             {...props}
@@ -70,13 +70,13 @@ function PaginationPrevious({
 
     return (
         <PaginationLink
-            aria-label={t('ui.pagination.go_to_previous')}
+            aria-label={t('Go to previous page')}
             size="default"
             className={cn('pl-1.5!', className)}
             {...props}
         >
             <ChevronLeftIcon data-icon="inline-start" />
-            <span className="hidden sm:block">{text ?? t('ui.pagination.previous')}</span>
+            <span className="hidden sm:block">{text ?? t('Previous')}</span>
         </PaginationLink>
     );
 }
@@ -90,12 +90,12 @@ function PaginationNext({
 
     return (
         <PaginationLink
-            aria-label={t('ui.pagination.go_to_next')}
+            aria-label={t('Go to next page')}
             size="default"
             className={cn('pr-1.5!', className)}
             {...props}
         >
-            <span className="hidden sm:block">{text ?? t('ui.pagination.next')}</span>
+            <span className="hidden sm:block">{text ?? t('Next')}</span>
             <ChevronRightIcon data-icon="inline-end" />
         </PaginationLink>
     );
@@ -112,7 +112,7 @@ function PaginationEllipsis({ className, ...props }: React.ComponentProps<'span'
             {...props}
         >
             <MoreHorizontalIcon />
-            <span className="sr-only">{t('ui.pagination.more_pages')}</span>
+            <span className="sr-only">{t('More pages')}</span>
         </span>
     );
 }

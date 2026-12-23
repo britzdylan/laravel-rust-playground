@@ -1,6 +1,5 @@
 use app::models::User;
 use laravel::testing::prelude::*;
-use serde_json::Value;
 
 #[laravel::test]
 async fn the_settings_pages_are_behind_sign_in(app: Application) -> laravel::Result<()> {
@@ -48,12 +47,7 @@ async fn a_page_behind_sign_in_gets_the_data_of_the_layout(app: Application) -> 
         .assert_inertia()
         .component("Dashboard")
         .equals("auth.user.email", user.email.as_str())
-        .equals("auth.user.first_name", user.first_name.as_str())
-        .satisfies("translations", |texts: Value| {
-            texts["layout"]["settings"] == "Settings"
-                && texts["settings"]["appearance"]["title"] == "Appearance"
-                && texts["ui"]["close"] == "Close"
-        });
+        .equals("auth.user.first_name", user.first_name.as_str());
 
     Ok(())
 }

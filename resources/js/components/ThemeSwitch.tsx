@@ -10,15 +10,15 @@ export default function ThemeSwitch() {
     const theme = useTheme();
     const id = useId();
     const options: [Theme, string][] = [
-        ['light', t('settings.appearance.light')],
-        ['dark', t('settings.appearance.dark')],
-        ['system', t('settings.appearance.system')],
+        ['light', t('Light')],
+        ['dark', t('Dark')],
+        ['system', t('System')],
     ];
 
     return (
         <FieldSet>
             <FieldLegend id={id} variant="label">
-                {t('settings.appearance.theme')}
+                {t('Theme')}
             </FieldLegend>
             <RadioGroup aria-labelledby={id} value={theme} onValueChange={(value) => setTheme(value as Theme)}>
                 {options.map(([value, label]) => (

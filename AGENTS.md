@@ -14,6 +14,8 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `src/console/` — Console commands and the schedule, when the application has them.
 - `database/migrations/` — Database migrations.
 - `resources/js/pages/` — Inertia React page components, with their layouts in `resources/js/layouts/` and shared parts in `resources/js/components/`.
+- `lang/` — One translation file for each language other than English.
+- `patches/` — Copies of packages that do not support the framework version yet (see `[patch.crates-io]` in `Cargo.toml`).
 - `tests/` — Functional tests (`#[laravel::test]`). Unit tests are in `tests/unit/`.
 - `e2e/` — Browser tests (Playwright).
 - `docs/specs/` — One spec for each issue.
@@ -89,11 +91,11 @@ The decision is from [issue #57](https://github.com/britzdylan/laravel-rust-saas
 
 - The library is shadcn/ui on Base UI, preset Nova (`base-nova`, neutral, Geist, Lucide). Do not change its theme.
 - The parts are in `resources/js/components/ui/`. Add one with `npx shadcn@latest add <name>`. Do not write by hand a part that shadcn/ui has.
-- A text in a part comes from the language files with `t()`, also after a new `add`.
+- A text in a part goes through `t()`, also after a new `add`.
 - The compositions of the application are in `resources/js/components/`: `Input`, `Checkbox`, `ConfirmDialog`, `LoadError`, `Pagination`, `Table`, `UserMenu`, `ThemeSwitch`.
 - A page behind sign-in uses `AppLayout`. A settings page uses `SettingsLayout`; add its entry to `pages` there.
 - Use the colour tokens of shadcn/ui (`background`, `foreground`, `muted-foreground`, `border` and the others). `bg-muted` is a background; grey text is `text-muted-foreground`.
-- The toast shows the `status` shared prop, so a handler only needs `.with("status", trans(..))`.
+- The toast shows the `status` shared prop, so a handler only needs `.with("status", lang::get!(..))`.
 - Test a new page at widths of 375 px and 1280 px, in light and dark, and with the keyboard only.
 
 ## API and lists
@@ -101,7 +103,7 @@ The decision is from [issue #57](https://github.com/britzdylan/laravel-rust-saas
 The decision is from [issue #7](https://github.com/britzdylan/laravel-rust-playground/issues/7).
 
 - A JSON endpoint answers with `Envelope`: `success`, `message` and `data`. An error comes from `envelope::fail(status, code)`, and `render_error` gives every other error the same shape.
-- `message` is a code from `src/http/codes.rs`. Add a new code there, with its English text `codes.<CODE>` in `en.json`. A page shows the text of a code with `codeText(code)`.
+- `message` is a code from `src/http/codes.rs`. Add a new code there, with its English text. A page shows the text of a code with `codeText(code)`.
 - A list takes `Query<ListQuery>` and gets its page from `list.paginate(query, &RULES)`. Its `ListRules` names the columns that `search` and `sort` can use. They are columns of the model's table, not of a joined table.
 - An API list answers with `Envelope::page`, which adds `meta`: `page`, `per_page`, `total` and `last_page`. A web page gets the paginator as it is, and `Pagination` takes it.
 - `per_page` is 15 by default and 100 at most. A wrong value of a list parameter gives the default, not an error.
@@ -127,29 +129,27 @@ The decision is from [issue #9](https://github.com/britzdylan/laravel-rust-playg
 
 ## Translations
 
-The decision is from [issue #5](https://github.com/britzdylan/laravel-rust-playground/issues/5). The framework has no translation support, so the application uses the `laravel-rust-localization` package.
+The decision is from [issue #5](https://github.com/britzdylan/laravel-rust-playground/issues/5). The application uses the framework's own localization (`laravel::lang`, see `localization.md` in the framework docs).
 
-- All text that a user sees comes from the language files: pages, titles, flash messages, emails and validation messages. Do not add new text to components, handlers or mailables.
-- English is the source language. Emails and stored notifications use the language of the person who reads them.
+- All text that a user sees goes through a translation function: pages, titles, flash messages, emails and validation messages. Do not show fixed text.
+- English is the source language, and the English text is the key. English needs no language file. Emails and stored notifications use the language of the person who reads them.
 - An API `message` stays a code (`M_*`, `E_*`).
 
 How to use it:
 
-- `resources/lang/<code>.json` holds one language, with flat keys such as `auth.login.title`. A parameter is `:name`. A plural text is an object with CLDR forms: `{"one": ":count team", "other": ":count teams"}`.
-- Pages call `const { t, tc, number, date } = useTranslation()`. Pages get only the groups in `PAGE_TEXT_GROUPS`.
-- In a request, call `trans`, `trans_with` or `trans_choice` from `laravel_rust_localization`.
-- Outside a request, `trans` returns the key. Wrap the work in `in_locale_of(&user, ..)` (see `src/listeners/auth.rs`). Make the text of a queued email there, before the email goes on the queue.
-- Send verification and reset links with `actions::auth`, not with `send_link` or `send_reset_link`. The framework's two emails are English only.
-- Each email view extends `mail.base`, and its mailable has a `rights` field for the footer.
+- `lang/<code>.json` holds one language, from the English text to its translation. A parameter is `:name`. When you change an English text, change its key in each file.
+- To add a language, run `laravel lang:publish <code>`. It adds the framework's messages, with empty translations. Then add the application's texts and the field names, such as `"first name"`. `tests/translations.rs` fails when a file misses a text, has an empty one, or has other placeholders.
+- Pages call `const { t, number, date } = useTranslation()`, such as `t('Hello, :name', { name })`. Pages get only the texts in `PAGE_TEXTS` in `src/lang.rs`. Add each new page text there.
+- In Rust, call `lang::get!("..", name = value)`, or `lang::choice!` for a count. In a view, call `__("..", name=value)`, or `trans_choice`.
+- Write each text as a literal at the call. `tests/translations.rs` fails on a text that is not a literal, on wrong parameters, and when `PAGE_TEXTS` does not match the pages.
+- An email uses the language of its `Address`, which `User` sets. Write its text in its view and in `#[mail(subject = "..")]`, not in the code that sends it. Each email view extends `mail.base`.
+- Send verification and reset links with `actions::auth`, not with `send_link` or `send_reset_link`. Our emails have our own layout and limits.
 - The error page has its own text for each status. It does not show the server's `message`.
-- Set each page title in its handler with `head::merge(Head::new().title(trans(..)))`. The framework adds ` · APP_NAME`. A page does not set `<Head title>`; only `Error.tsx` does, to translate the framework's title.
+- Set each page title in its handler with `head::merge(Head::new().title(lang::get!(..)))`. The framework adds ` · APP_NAME`. A page does not set `<Head title>`; only `Error.tsx` does, to translate the framework's title.
 - Use `APP_NAME` (the `name` prop, or `app.name` on the server) where the product name shows.
-- Format money, dates and numbers on the server with `lang::money`, `lang::date` and `lang::number`, and send the text to the page.
-- Field errors use the `validation.*` keys of the language file: a text for each rule and type that a form uses, `validation.attributes.<field>` for each field name, and the framework's sign-in and reset sentences. `tests/translations.rs` fails when a rule, type or field of a form has no key.
-- The package finds a message by its English text. For a new sentence from the framework or from a custom rule, add the sentence to `add_validation_template` (see `lang::FRAMEWORK_ERRORS`).
-- Write each key as a literal at the call. `tests/translations.rs` fails on a missing key, on wrong parameters and on a language file that does not match `en.json`.
+- Format money, dates and numbers on the server with `money`, `date` and `number` from `src/lang.rs`, and send the text to the page.
 - `npm run check` fails on fixed text between tags in a component (`react/jsx-no-literals`). `tests/translations.rs` fails on a fixed `title`, `label`, `description`, `placeholder`, `alt` or `aria-label`.
-- The request language is `users.locale`, then `Accept-Language`, then `APP_LOCALE`.
+- The request language is `users.locale`, then `Accept-Language`, then `APP_LOCALE` (see `localize` in `src/http/middleware/`).
 
 ## Skills
 
@@ -162,7 +162,7 @@ Load the relevant skill under `.agents/skills/` when working on these areas. `.c
 - `queues-and-workflows` — Queued jobs, durable workflows, events, listeners, and scheduled tasks.
 - `testing-laravel-rust-apps` — Writing feature tests, database/factory/seeder setup, faking subsystems, and testing jobs and scheduled code directly.
 - `writing-browser-tests` — Playwright tests for the user stories, with good and bad cases.
-- `translating-the-application` — Adding and checking the texts in `resources/lang/` after a change.
+- `translating-the-application` — Adding and checking the texts in `lang/` after a change.
 - `checking-for-packages` — Looking for a package before a feature is built.
 - `checking-framework-version` — Finding a new `laravel-rust` release and the packages that stop an upgrade.
 - `inertia-frontend` — Building Inertia v3 + React + TypeScript pages, forms, shared props, and Vite Plus assets.

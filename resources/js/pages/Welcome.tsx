@@ -30,21 +30,23 @@ export default function Welcome({ laravelVersion }: Props) {
                         <CardContent className="flex-1 p-6 lg:px-20 lg:pt-14 lg:pb-10">
                             <p className="mb-6 text-lg font-semibold">{name}</p>
 
-                            <h1 className="mb-1 font-medium">{t('welcome.heading')}</h1>
-                            <p className="mb-2 text-muted-foreground">{t('welcome.intro')}</p>
+                            <h1 className="mb-1 font-medium">{t("Let's get started")}</h1>
+                            <p className="mb-2 text-muted-foreground">
+                                {t('With so many options available to you, we suggest you start with the following:')}
+                            </p>
 
                             <ul className="mb-4 flex flex-col lg:mb-6">
                                 <li className="relative flex items-center gap-4 py-2 before:absolute before:top-1/2 before:bottom-0 before:left-[0.4rem] before:border-l before:border-border">
                                     <TimelineDot />
                                     <span>
-                                        <Sentence text={t('welcome.read', { link: LINK })}>
+                                        <Sentence text={t('Read the :link', { link: LINK })}>
                                             <a
                                                 href="https://laravel.com/rust/docs"
                                                 target="_blank"
                                                 rel="noreferrer"
                                                 className={TEXT_LINK}
                                             >
-                                                <span>{t('welcome.documentation')}</span>
+                                                <span>{t('Documentation')}</span>
                                                 <ArrowUpRightIcon className="size-3" />
                                             </a>
                                         </Sentence>
@@ -53,7 +55,7 @@ export default function Welcome({ laravelVersion }: Props) {
                                 <li className="relative flex items-center gap-4 py-2 before:absolute before:top-0 before:bottom-1/2 before:left-[0.4rem] before:border-l before:border-border">
                                     <TimelineDot />
                                     <span>
-                                        <Sentence text={t('welcome.explore', { link: LINK })}>
+                                        <Sentence text={t('Explore :link', { link: LINK })}>
                                             <a
                                                 href="https://laravel.com/rust"
                                                 target="_blank"
@@ -76,7 +78,7 @@ export default function Welcome({ laravelVersion }: Props) {
                                         rel="noreferrer"
                                         className={buttonVariants()}
                                     >
-                                        {t('welcome.deploy')}
+                                        {t('Deploy now')}
                                     </a>
                                 </li>
                             </ul>

@@ -11,19 +11,20 @@ export default defineConfig(({ isSsrBuild }) => ({
             'bootstrap/ssr/**',
             'storage/**',
             'target/**',
+            'patches/**',
             'test-results/**',
             '.claude/skills/**',
         ],
         options: { denyWarnings: true, typeAware: true, typeCheck: true },
         plugins: ['eslint', 'typescript', 'unicorn', 'oxc', 'react'],
-        // Text for users comes from `resources/lang`. Product names are the same in each language.
+        // Text for users goes through `t`. Product names are the same in each language.
         rules: { 'react/jsx-no-literals': ['error', { allowedStrings: ['Laravel Rust', 'Laravel Rust v'] }] },
     },
     fmt: {
         printWidth: 120,
         tabWidth: 4,
         singleQuote: true,
-        ignorePatterns: ['**/*.md', 'resources/views/**', '.claude/skills/**'],
+        ignorePatterns: ['**/*.md', 'patches/**', 'resources/views/**', '.claude/skills/**'],
     },
     plugins: lazyPlugins(() => [
         laravel({

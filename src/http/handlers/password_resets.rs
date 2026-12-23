@@ -2,8 +2,8 @@ use laravel::auth::Passwords;
 use laravel::hash::Password;
 use laravel::head::{self, Head};
 use laravel::inertia::{self, Page, props};
+use laravel::lang;
 use laravel::prelude::*;
-use laravel_rust_localization::trans;
 
 use crate::http::handlers::sessions;
 use crate::models::User;
@@ -34,9 +34,9 @@ pub async fn create(
 ) -> laravel::Result<Page> {
     let valid = passwords.validate(&email, &token).await?.is_some();
     let title = if valid {
-        trans("auth.reset_password.title")
+        lang::get!("Choose a new password")
     } else {
-        trans("auth.reset_password.expired_title")
+        lang::get!("This link has expired")
     };
     head::merge(Head::new().title(title));
 
@@ -49,5 +49,5 @@ pub async fn create(
 pub async fn store(passwords: Passwords<User>, Valid(form): Valid<ResetPassword>) -> laravel::Result<Redirect> {
     passwords.reset(&form.email, &form.token, &form.password).await?;
 
-    Ok(redirect!(sessions::create).with("status", trans("auth.reset_password.done")))
+    Ok(redirect!(sessions::create).with("status", lang::get!("Your password has been reset.")))
 }

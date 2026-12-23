@@ -9,20 +9,19 @@ import {
     newAddress,
     signOut,
     signUp,
-    text,
     verify,
 } from './support';
 
 const NEW_PASSWORD = 'Changed456';
 
-const emailField = (page: Page) => page.getByLabel(text('auth.fields.email'));
-const passwordField = (page: Page) => page.getByLabel(text('auth.fields.password'), { exact: true });
+const emailField = (page: Page) => page.getByLabel('Email');
+const passwordField = (page: Page) => page.getByLabel('Password', { exact: true });
 
 async function signIn(page: Page, email: string, password: string): Promise<void> {
     await page.goto('/login');
     await emailField(page).fill(email);
     await passwordField(page).fill(password);
-    await page.getByRole('button', { name: text('auth.login.submit') }).click();
+    await page.getByRole('button', { name: 'Log in' }).click();
     await expectDashboard(page);
 }
 
@@ -69,12 +68,12 @@ test('US1 a visitor can sign up, verify, sign in and reset the password', async 
         await page.goto('/login');
         await expect(emailField(page)).toBeFocused();
 
-        const remember = page.getByRole('checkbox', { name: text('auth.login.remember') });
+        const remember = page.getByRole('checkbox', { name: 'Remember me' });
         const order = [
             passwordField(page),
             remember,
-            page.getByRole('link', { name: text('auth.login.forgot_password') }),
-            page.getByRole('button', { name: text('auth.login.submit') }),
+            page.getByRole('link', { name: 'Forgot password?' }),
+            page.getByRole('button', { name: 'Log in' }),
         ];
 
         for (const next of order) {
@@ -83,7 +82,7 @@ test('US1 a visitor can sign up, verify, sign in and reset the password', async 
         }
 
         await expect(remember).not.toBeChecked();
-        await page.getByText(text('auth.login.remember'), { exact: true }).click();
+        await page.getByText('Remember me', { exact: true }).click();
         await expect(remember).toBeChecked();
     });
 
@@ -96,7 +95,7 @@ test('US1 a visitor can sign up, verify, sign in and reset the password', async 
             await page.keyboard.type(PASSWORD);
 
             if (remembered) {
-                const remember = page.getByRole('checkbox', { name: text('auth.login.remember') });
+                const remember = page.getByRole('checkbox', { name: 'Remember me' });
                 await page.keyboard.press('Tab');
                 await page.keyboard.press('Space');
                 await expect(remember).toBeChecked();
@@ -122,9 +121,9 @@ test('US1 a visitor can sign up, verify, sign in and reset the password', async 
         await page.goto('/login');
         await emailField(page).fill(email);
         await passwordField(page).fill('Wrong12345');
-        await page.getByRole('button', { name: text('auth.login.submit') }).click();
+        await page.getByRole('button', { name: 'Log in' }).click();
 
-        await expectFieldError(page, emailField(page), text('validation.credentials'));
+        await expectFieldError(page, emailField(page), 'These credentials do not match our records.');
         await expect(page).toHaveURL('/login');
         await expect(passwordField(page)).toHaveValue('');
 
@@ -133,24 +132,24 @@ test('US1 a visitor can sign up, verify, sign in and reset the password', async 
     });
 
     await test.step('US1.6 sign up with a taken email and two different passwords', async () => {
-        const confirmation = page.getByLabel(text('auth.fields.password_confirmation'));
+        const confirmation = page.getByLabel('Confirm password');
         await page.goto('/register');
-        await page.getByLabel(text('auth.fields.first_name')).fill('Ada');
-        await page.getByLabel(text('auth.fields.last_name')).fill('Lovelace');
+        await page.getByLabel('First name').fill('Ada');
+        await page.getByLabel('Last name').fill('Lovelace');
         await emailField(page).fill(email);
         await passwordField(page).fill(PASSWORD);
         await confirmation.fill('Different123');
-        await page.getByRole('button', { name: text('auth.register.submit') }).click();
+        await page.getByRole('button', { name: 'Create account' }).click();
 
         await expectFieldError(
             page,
             emailField(page),
-            text('validation.unique').replace(':attribute', text('validation.attributes.email')),
+            'The :attribute has already been taken.'.replace(':attribute', 'email'),
         );
         await expectFieldError(
             page,
             passwordField(page),
-            text('validation.confirmed').replace(':attribute', text('validation.attributes.password')),
+            'The :attribute field confirmation does not match.'.replace(':attribute', 'password'),
         );
         await expect(page).toHaveURL('/register');
         await expect(passwordField(page)).toHaveValue('');
@@ -163,26 +162,28 @@ test('US1 a visitor can sign up, verify, sign in and reset the password', async 
 
     await test.step('US1.1 ask for a reset link', async () => {
         await page.goto('/login');
-        await page.getByRole('link', { name: text('auth.login.forgot_password') }).click();
+        await page.getByRole('link', { name: 'Forgot password?' }).click();
         // The sign-in page has an email field too, so wait until this page is here.
-        await expect(page.getByRole('heading', { name: text('auth.forgot_password.title') })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Forgot your password?' })).toBeVisible();
         await emailField(page).fill(email);
-        await page.getByRole('button', { name: text('auth.forgot_password.submit') }).click();
-        await expect(page.getByText(text('auth.forgot_password.link_sent'))).toBeVisible();
+        await page.getByRole('button', { name: 'Send reset link' }).click();
+        await expect(
+            page.getByText("If that email has an account, we've sent it a password reset link."),
+        ).toBeVisible();
 
-        const message = await emailTo(request, email, text('mail.reset.subject'));
-        await follow(page, message, text('mail.reset.action'));
-        await expect(page.getByRole('heading', { name: text('auth.reset_password.title') })).toBeVisible();
+        const message = await emailTo(request, email, 'Reset your password');
+        await follow(page, message, 'Reset password');
+        await expect(page.getByRole('heading', { name: 'Choose a new password' })).toBeVisible();
     });
 
     await test.step('US1.3 the form of a working reset link fits each screen', () => expectFitsEachScreen(page));
 
     await test.step('US1.1 set a new password', async () => {
-        await page.getByLabel(text('auth.fields.new_password')).fill(NEW_PASSWORD);
-        await page.getByLabel(text('auth.fields.password_confirmation')).fill(NEW_PASSWORD);
-        await page.getByRole('button', { name: text('auth.reset_password.submit') }).click();
+        await page.getByLabel('New password').fill(NEW_PASSWORD);
+        await page.getByLabel('Confirm password').fill(NEW_PASSWORD);
+        await page.getByRole('button', { name: 'Reset password' }).click();
         await expect(page).toHaveURL('/login');
-        await expect(page.getByRole('status').filter({ hasText: text('auth.reset_password.done') })).toHaveCount(1);
+        await expect(page.getByRole('status').filter({ hasText: 'Your password has been reset.' })).toHaveCount(1);
     });
 
     await test.step('US1.1 sign in with the new password', () => signIn(page, email, NEW_PASSWORD));

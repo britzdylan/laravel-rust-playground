@@ -2,17 +2,11 @@ import { randomUUID } from 'node:crypto';
 
 import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 
-import en from '../resources/lang/en.json' with { type: 'json' };
 import { emailTo } from './mailbox';
 
 export const PASSWORD = 'Secret123';
 export const NARROW = { width: 375, height: 812 };
 export const WIDE = { width: 1280, height: 800 };
-
-/** The text of the language file, so that a new text does not break the test. */
-export function text(key: keyof typeof en): string {
-    return en[key] as string;
-}
 
 /** A new address for each run, so that a run never meets the account of an earlier one. */
 export function newAddress(): string {
@@ -29,18 +23,18 @@ export async function follow(page: Page, email: string, button: string): Promise
 /** Sign up Ada Lovelace. It ends on the page that asks for the verification. */
 export async function signUp(page: Page, email: string): Promise<void> {
     await page.goto('/register');
-    await page.getByLabel(text('auth.fields.first_name')).fill('Ada');
-    await page.getByLabel(text('auth.fields.last_name')).fill('Lovelace');
-    await page.getByLabel(text('auth.fields.email')).fill(email);
-    await page.getByLabel(text('auth.fields.password'), { exact: true }).fill(PASSWORD);
-    await page.getByLabel(text('auth.fields.password_confirmation')).fill(PASSWORD);
-    await page.getByRole('button', { name: text('auth.register.submit') }).click();
-    await expect(page.getByRole('heading', { name: text('auth.verify_email.title') })).toBeVisible();
+    await page.getByLabel('First name').fill('Ada');
+    await page.getByLabel('Last name').fill('Lovelace');
+    await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+    await page.getByLabel('Confirm password').fill(PASSWORD);
+    await page.getByRole('button', { name: 'Create account' }).click();
+    await expect(page.getByRole('heading', { name: 'Check your inbox' })).toBeVisible();
 }
 
 export async function verify(page: Page, request: APIRequestContext, email: string): Promise<void> {
-    const message = await emailTo(request, email, text('mail.verify.subject'));
-    await follow(page, message, text('mail.verify.action'));
+    const message = await emailTo(request, email, 'Verify your email address');
+    await follow(page, message, 'Verify email address');
     await expectDashboard(page);
 }
 
@@ -55,20 +49,20 @@ export async function createAccount(page: Page, request: APIRequestContext): Pro
 
 export async function expectDashboard(page: Page): Promise<void> {
     await expect(page).toHaveURL('/dashboard');
-    await expect(page.getByRole('heading', { name: text('dashboard.greeting').replace(':name', 'Ada') })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Hello, :name'.replace(':name', 'Ada') })).toBeVisible();
 }
 
 export function accountMenu(page: Page): Locator {
-    return page.getByRole('button', { name: text('layout.account_menu') });
+    return page.getByRole('button', { name: 'Account menu' });
 }
 
 export function mainNavigation(within: Page | Locator): Locator {
-    return within.getByRole('navigation', { name: text('layout.main_navigation'), exact: true });
+    return within.getByRole('navigation', { name: 'Main', exact: true });
 }
 
 export async function signOut(page: Page): Promise<void> {
     await accountMenu(page).click();
-    await page.getByRole('menuitem', { name: text('auth.logout') }).click();
+    await page.getByRole('menuitem', { name: 'Log out' }).click();
     await expect(page).toHaveURL('/');
 
     // The session is gone, not only the page.

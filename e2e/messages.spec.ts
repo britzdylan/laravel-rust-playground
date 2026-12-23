@@ -1,16 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { createAccount, expectDashboard, mainNavigation, newAddress, text } from './support';
+import { createAccount, expectDashboard, mainNavigation, newAddress } from './support';
 
-const VERIFIED = text('auth.verify_email.verified');
+const VERIFIED = 'Your email is verified.';
 
-const notifications = (page: Page) => page.getByRole('region', { name: text('ui.notifications') });
-const themeGroup = (page: Page) => page.getByRole('group', { name: text('settings.appearance.theme') });
+const notifications = (page: Page) => page.getByRole('region', { name: 'Notifications' });
+const themeGroup = (page: Page) => page.getByRole('group', { name: 'Theme' });
 
 async function openSettings(page: Page): Promise<void> {
-    await mainNavigation(page)
-        .getByRole('link', { name: text('layout.settings'), exact: true })
-        .click();
+    await mainNavigation(page).getByRole('link', { name: 'Settings', exact: true }).click();
     await expect(page).toHaveURL('/settings/appearance');
     await expect(themeGroup(page)).toBeVisible();
 }
@@ -22,11 +20,11 @@ async function expectNoMessage(page: Page): Promise<void> {
 }
 
 test('US3.5 a message on a page without the sidebar shows one time', async ({ page }) => {
-    const sent = text('auth.forgot_password.link_sent');
+    const sent = "If that email has an account, we've sent it a password reset link.";
 
     await page.goto('/forgot-password');
-    await page.getByLabel(text('auth.fields.email')).fill(newAddress());
-    await page.getByRole('button', { name: text('auth.forgot_password.submit') }).click();
+    await page.getByLabel('Email').fill(newAddress());
+    await page.getByRole('button', { name: 'Send reset link' }).click();
 
     await expect(page.getByRole('status').filter({ hasText: sent })).toHaveCount(1);
     // A second copy, from a toast, is on the page by now.
@@ -47,16 +45,12 @@ test('US3 a signed-in user sees the result of an action as a message', async ({ 
     });
 
     await test.step('US3.2 "Dismiss" removes the message', async () => {
-        await notifications(page)
-            .getByRole('button', { name: text('ui.dismiss') })
-            .click();
+        await notifications(page).getByRole('button', { name: 'Dismiss' }).click();
         await expect(page.getByText(VERIFIED)).toHaveCount(0);
     });
 
     await test.step('US3.4 a dismissed message does not come back', async () => {
-        await mainNavigation(page)
-            .getByRole('link', { name: text('dashboard.title'), exact: true })
-            .click();
+        await mainNavigation(page).getByRole('link', { name: 'Dashboard', exact: true }).click();
         await expectDashboard(page);
         await expectNoMessage(page);
 

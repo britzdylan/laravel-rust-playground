@@ -17,8 +17,7 @@ name = "app"
 icu_datetime = "2"
 icu_decimal = "2"
 icu_locale_core = "2"
-laravel-rust = { version = "0.4", features = ["database-postgres", "redis", "sqs", "opentelemetry"] }
-laravel-rust-localization = "0.7.1"
+laravel-rust = { version = "0.5", features = ["database-postgres", "redis", "sqs", "opentelemetry"] }
 mimalloc = "0.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -33,3 +32,7 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+
+[patch.crates-io]
+# Upstream pins laravel-rust 0.4; remove once 0.5-compatible releases are out.
+smtp-for-laravel = { path = "patches/smtp-for-laravel" }
