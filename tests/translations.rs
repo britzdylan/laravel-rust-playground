@@ -33,6 +33,22 @@ const FORM_MESSAGES: &[&str] = &[
     "The :attribute has already been taken.",
 ];
 
+/// The English texts that shadcn/ui writes in the source of its parts.
+const PART_ENGLISH: [&str; 12] = [
+    "Close",
+    "Dismiss",
+    "Previous",
+    "Next",
+    "More pages",
+    "Go to previous page",
+    "Go to next page",
+    "Toggle Sidebar",
+    "Sidebar",
+    "Displays the mobile sidebar.",
+    "Notifications",
+    "Loading",
+];
+
 const THROTTLED: &str = "Too many login attempts. Please try again in :seconds seconds.";
 
 /// The names of the fields of the forms.
@@ -464,6 +480,34 @@ async fn status_messages_and_the_error_page_use_the_language(app: Application) -
 }
 
 #[laravel::test(app = with_german)]
+async fn a_page_behind_sign_in_gets_the_texts_of_the_parts_in_the_language(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.get("/dashboard")
+        .acting_as(&user)
+        .header("accept-language", "de")
+        .await
+        .assert_inertia()
+        .component("Dashboard")
+        .satisfies("translations", |texts: Value| {
+            for text in [
+                "Sidebar",
+                "Toggle Sidebar",
+                "Notifications",
+                "Close",
+                "Dismiss",
+                "Close menu",
+            ] {
+                assert_eq!(texts[text], format!("[de] {text}"));
+            }
+
+            true
+        });
+
+    Ok(())
+}
+
+#[laravel::test(app = with_german)]
 async fn numbers_dates_and_money_follow_the_language() {
     let at = "2026-12-22T23:30:00Z".parse().unwrap();
     let formats = || {
@@ -532,6 +576,40 @@ fn pages_get_exactly_the_texts_that_they_show() {
     let shared: BTreeSet<String> = PAGE_TEXTS.iter().map(|&text| text.to_owned()).collect();
 
     assert_eq!(shown, shared, "update `PAGE_TEXTS` in src/lang.rs");
+}
+
+#[test]
+fn no_part_has_a_fixed_english_text() {
+    let found: Vec<String> = typescript_files("resources/js/components")
+        .flat_map(|path| {
+            let name = path.strip_prefix(ROOT).unwrap().display().to_string();
+
+            fixed_part_texts(&name, &fs::read_to_string(path).unwrap())
+        })
+        .collect();
+
+    assert_eq!(found, Vec::<String>::new());
+}
+
+#[test]
+fn the_part_check_finds_fixed_texts() {
+    let wrong = r#"
+        function PaginationPrevious({ text = "Previous" }) {}
+        toast.add({ title: 'Loading' });
+        <span className="sr-only">Toggle Sidebar</span>
+        <SheetTitle>
+            Sidebar
+        </SheetTitle>
+        <Button>{icon} Close</Button>
+    "#;
+    assert_eq!(fixed_part_texts("wrong.tsx", wrong).len(), 5);
+
+    let right = r#"
+        <span className="sr-only">{t('Close')}</span>
+        <DialogClose data-slot="dialog-close" />
+        export { Sidebar, SidebarTrigger, PaginationNext };
+    "#;
+    assert_eq!(fixed_part_texts("right.tsx", right), Vec::<String>::new());
 }
 
 #[test]
@@ -711,6 +789,37 @@ fn fixed_attributes(file: &str, source: &str) -> Vec<String> {
                 .map(move |value| format!("{file}: translate {attribute}=\"{value}\""))
                 .collect::<Vec<_>>()
         })
+        .collect()
+}
+
+/// The `.ts` and `.tsx` files under a folder of the project.
+fn typescript_files(folder: &str) -> impl Iterator<Item = PathBuf> {
+    files(&Path::new(ROOT).join(folder))
+        .into_iter()
+        .filter(|path| path.extension().is_some_and(|kind| kind == "ts" || kind == "tsx"))
+}
+
+/// Each text of a part that a source has as a whole string literal or as a whole JSX text, without
+/// the ones that go through `t`.
+fn fixed_part_texts(file: &str, source: &str) -> Vec<String> {
+    PART_ENGLISH
+        .into_iter()
+        .filter(|text| {
+            source.match_indices(text).any(|(at, _)| {
+                let (before, after) = (&source[..at], &source[at + text.len()..]);
+                let literal = ['"', '\'', '`'].into_iter().any(|quote| {
+                    before
+                        .strip_suffix(quote)
+                        .is_some_and(|before| !before.trim_end().ends_with("t("))
+                        && after.starts_with(quote)
+                });
+                // JSX text stands between a tag or an expression and the next one.
+                let jsx_text = before.trim_end().ends_with(['>', '}']) && after.trim_start().starts_with(['<', '{']);
+
+                literal || jsx_text
+            })
+        })
+        .map(|text| format!("{file}: translate `{text}`"))
         .collect()
 }
 

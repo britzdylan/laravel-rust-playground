@@ -87,13 +87,14 @@ The decision is from [issue #4](https://github.com/britzdylan/laravel-rust-playg
 
 ## Frontend
 
-The component library is shadcn/ui, with the default style that it ships with. Do not change its theme. This replaces the decision of issue #6.
+The decision is from [issue #57](https://github.com/britzdylan/laravel-rust-saas-starter/issues/57). It replaces the decision of issue #6.
 
-[Issue #57](https://github.com/britzdylan/laravel-rust-saas-starter/issues/57) moves the parts that were written by hand to shadcn/ui. Until that is done, the rules below apply to the current parts, and do not write a new part by hand that shadcn/ui has.
-
+- The library is shadcn/ui on Base UI, preset Nova (`base-nova`, neutral, Geist, Lucide). Do not change its theme.
+- The parts are in `resources/js/components/ui/`. Add one with `npx shadcn@latest add <name>`. Do not write by hand a part that shadcn/ui has.
+- A text in a part goes through `t()`, also after a new `add`.
+- The compositions of the application are in `resources/js/components/`: `Input`, `Checkbox`, `ConfirmDialog`, `LoadError`, `Pagination`, `Table`, `UserMenu`, `ThemeSwitch`.
 - A page behind sign-in uses `AppLayout`. A settings page uses `SettingsLayout`; add its entry to `pages` there.
-- Before you write a new part, look in `resources/js/components/`. A new `<dialog>` uses `useModal`.
-- The colours `page`, `surface`, `ink`, `muted` and `line` follow the theme. Add `dark:` only for other colours.
+- Use the colour tokens of shadcn/ui (`background`, `foreground`, `muted-foreground`, `border` and the others). `bg-muted` is a background; grey text is `text-muted-foreground`.
 - The toast shows the `status` shared prop, so a handler only needs `.with("status", lang::get!(..))`.
 - Test a new page at widths of 375 px and 1280 px, in light and dark, and with the keyboard only.
 

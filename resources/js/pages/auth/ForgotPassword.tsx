@@ -1,7 +1,7 @@
 import { Form, Link } from '@inertiajs/react';
 
-import Button from '../../components/Button';
 import Input from '../../components/Input';
+import { Button } from '../../components/ui/button';
 import { useTranslation } from '../../lang';
 import AuthLayout from '../../layouts/AuthLayout';
 
@@ -26,7 +26,7 @@ export default function ForgotPassword() {
                             error={errors.email}
                         />
 
-                        <Button type="submit" processing={processing}>
+                        <Button type="submit" disabled={processing}>
                             {t('Send reset link')}
                         </Button>
                     </>

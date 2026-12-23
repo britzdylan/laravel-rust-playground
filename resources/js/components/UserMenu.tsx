@@ -1,15 +1,22 @@
-import { Link, usePage } from '@inertiajs/react';
-import { useId } from 'react';
+import { Link, router, usePage } from '@inertiajs/react';
 
 import { useTranslation } from '../lang';
 import type { SharedProps } from '../types';
-
-const ITEM = 'block w-full rounded-md px-3 py-2 text-left hover:bg-ink/5';
+import { Avatar, AvatarFallback } from './ui/avatar';
+import { Button } from './ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuGroup,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from './ui/dropdown-menu';
 
 export default function UserMenu() {
     const { auth } = usePage<SharedProps>().props;
     const { t } = useTranslation();
-    const id = useId();
 
     if (!auth.user) {
         return null;
@@ -18,42 +25,31 @@ export default function UserMenu() {
     const { first_name, last_name, email } = auth.user;
 
     return (
-        <>
-            <button
-                type="button"
-                popoverTarget={id}
-                className="flex items-center gap-2 rounded-full p-0.5 text-sm sm:pr-3"
-            >
+        <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant="ghost" />}>
                 <span className="sr-only">{t('Account menu')}</span>
-                <span
-                    aria-hidden
-                    className="grid size-8 place-items-center rounded-full bg-ink text-xs font-medium text-page uppercase"
-                >
-                    {first_name.charAt(0)}
-                    {last_name.charAt(0)}
-                </span>
+                <Avatar size="sm" aria-hidden>
+                    <AvatarFallback className="uppercase">
+                        {first_name.charAt(0)}
+                        {last_name.charAt(0)}
+                    </AvatarFallback>
+                </Avatar>
                 <span className="hidden max-w-40 truncate sm:inline">{first_name}</span>
-            </button>
+            </DropdownMenuTrigger>
 
-            {/* The browser closes a popover on Esc and on a click outside it. */}
-            <div
-                id={id}
-                popover="auto"
-                className="inset-auto top-14 right-4 m-0 w-64 rounded-lg border border-line bg-surface p-1 text-sm text-ink shadow-lg"
-            >
-                <div className="mb-1 border-b border-line px-3 py-2">
-                    <p className="truncate font-medium">
-                        {first_name} {last_name}
-                    </p>
-                    <p className="truncate text-muted">{email}</p>
-                </div>
-                <Link href="/settings" className={ITEM}>
-                    {t('Settings')}
-                </Link>
-                <Link href="/logout" method="post" as="button" className={ITEM}>
-                    {t('Log out')}
-                </Link>
-            </div>
-        </>
+            <DropdownMenuContent align="end" className="w-64">
+                <DropdownMenuGroup>
+                    <DropdownMenuLabel>
+                        <p className="truncate text-sm text-foreground">
+                            {first_name} {last_name}
+                        </p>
+                        <p className="truncate font-normal">{email}</p>
+                    </DropdownMenuLabel>
+                </DropdownMenuGroup>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem render={<Link href="/settings" />}>{t('Settings')}</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => router.post('/logout')}>{t('Log out')}</DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
     );
 }

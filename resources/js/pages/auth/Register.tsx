@@ -1,7 +1,7 @@
 import { Form, Link } from '@inertiajs/react';
 
-import Button from '../../components/Button';
 import Input from '../../components/Input';
+import { Button } from '../../components/ui/button';
 import { useTranslation } from '../../lang';
 import AuthLayout from '../../layouts/AuthLayout';
 
@@ -59,20 +59,20 @@ export default function Register() {
                             required
                             error={errors.password_confirmation}
                         />
-                        <p className="text-xs text-muted">
+                        <p className="text-xs text-muted-foreground">
                             {t('At least 8 characters, with upper and lowercase letters and a number.')}
                         </p>
 
-                        <Button type="submit" processing={processing}>
+                        <Button type="submit" disabled={processing}>
                             {t('Create account')}
                         </Button>
                     </>
                 )}
             </Form>
 
-            <p className="text-sm text-muted">
+            <p className="text-sm text-muted-foreground">
                 {t('Already have an account?')}{' '}
-                <Link href="/login" className="font-medium text-ink underline underline-offset-4">
+                <Link href="/login" className="font-medium text-foreground underline underline-offset-4">
                     {t('Log in')}
                 </Link>
             </p>

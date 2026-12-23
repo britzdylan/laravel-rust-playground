@@ -1,6 +1,11 @@
-import { Link } from '@inertiajs/react';
-
 import { useTranslation } from '../lang';
+import {
+    PaginationContent,
+    PaginationItem,
+    PaginationNext,
+    PaginationPrevious,
+    Pagination as PaginationRoot,
+} from './ui/pagination';
 
 /** The names are those of the framework's paginator, so that a page can pass one as it is. */
 interface Props {
@@ -8,20 +13,6 @@ interface Props {
     last_page?: number;
     prev_page_url: string | null;
     next_page_url: string | null;
-}
-
-function PageLink({ href, children }: { href: string | null; children: string }) {
-    const look = 'rounded-md border border-line bg-surface px-3 py-1.5';
-
-    if (!href) {
-        return <span className={`${look} text-muted opacity-50`}>{children}</span>;
-    }
-
-    return (
-        <Link href={href} preserveScroll className={look}>
-            {children}
-        </Link>
-    );
 }
 
 export default function Pagination({ current_page, last_page, prev_page_url, next_page_url }: Props) {
@@ -34,12 +25,20 @@ export default function Pagination({ current_page, last_page, prev_page_url, nex
     const page = number(current_page);
 
     return (
-        <nav aria-label={t('Pagination')} className="flex items-center justify-between gap-3 text-sm">
-            <PageLink href={prev_page_url}>{t('Previous')}</PageLink>
-            <span className="text-muted">
-                {last_page ? t('Page :page of :pages', { page, pages: number(last_page) }) : t('Page :page', { page })}
-            </span>
-            <PageLink href={next_page_url}>{t('Next')}</PageLink>
-        </nav>
+        <PaginationRoot>
+            <PaginationContent className="w-full justify-between gap-3">
+                <PaginationItem>
+                    <PaginationPrevious href={prev_page_url} preserveScroll />
+                </PaginationItem>
+                <PaginationItem className="text-sm text-muted-foreground">
+                    {last_page
+                        ? t('Page :page of :pages', { page, pages: number(last_page) })
+                        : t('Page :page', { page })}
+                </PaginationItem>
+                <PaginationItem>
+                    <PaginationNext href={next_page_url} preserveScroll />
+                </PaginationItem>
+            </PaginationContent>
+        </PaginationRoot>
     );
 }
