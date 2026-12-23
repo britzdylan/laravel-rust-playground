@@ -15,6 +15,7 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `database/migrations/` — Database migrations.
 - `resources/js/pages/` — Inertia React page components, with their layouts in `resources/js/layouts/` and shared parts in `resources/js/components/`.
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
+- `e2e/` — Browser tests (Playwright).
 - `packages/` — Reusable Laravel for Rust packages (workspace crates with a `ServiceProvider`), registered in `src/app.rs` with `with_providers`. Each has its own `tests/`.
 
 ## Commands
@@ -26,6 +27,7 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - Typecheck frontend: `npm run types:check`
 - Lint/format frontend: `npm run check` / `npm run check:fix`
 - Build frontend assets: `npm run build` (or `npm run build:ssr` for SSR)
+- Browser test of the auth flow: `npm run test:e2e` (needs Postgres and Mailpit). Run it when you change a page or an email of that flow.
 
 ## Conventions
 
