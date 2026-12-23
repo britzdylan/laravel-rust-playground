@@ -1,6 +1,7 @@
 import { Form, Link } from '@inertiajs/react';
 
-import TextField, { SubmitButton } from '../../components/TextField';
+import Button from '../../components/Button';
+import Input from '../../components/Input';
 import { useTranslation } from '../../lang';
 import AuthLayout from '../../layouts/AuthLayout';
 
@@ -37,7 +38,7 @@ export default function ResetPassword({ token, email, valid }: Props) {
                 {({ errors, processing }) => (
                     <>
                         <input type="hidden" name="token" value={token} />
-                        <TextField
+                        <Input
                             label={t('auth.fields.email')}
                             name="email"
                             type="email"
@@ -46,7 +47,7 @@ export default function ResetPassword({ token, email, valid }: Props) {
                             readOnly
                             error={errors.email}
                         />
-                        <TextField
+                        <Input
                             label={t('auth.fields.new_password')}
                             name="password"
                             type="password"
@@ -55,7 +56,7 @@ export default function ResetPassword({ token, email, valid }: Props) {
                             autoFocus
                             error={errors.password}
                         />
-                        <TextField
+                        <Input
                             label={t('auth.fields.password_confirmation')}
                             name="password_confirmation"
                             type="password"
@@ -64,7 +65,9 @@ export default function ResetPassword({ token, email, valid }: Props) {
                             error={errors.password_confirmation}
                         />
 
-                        <SubmitButton processing={processing}>{t('auth.reset_password.submit')}</SubmitButton>
+                        <Button type="submit" processing={processing}>
+                            {t('auth.reset_password.submit')}
+                        </Button>
                     </>
                 )}
             </Form>

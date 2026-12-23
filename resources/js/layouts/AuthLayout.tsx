@@ -13,12 +13,12 @@ export default function AuthLayout({ title, description, children }: Props) {
     const { name, status } = usePage<SharedProps>().props;
 
     return (
-        <div className="flex min-h-screen flex-col items-center justify-center bg-[#FDFDFC] px-6 py-12 text-[#1b1b18] dark:bg-[#0a0a0a] dark:text-[#EDEDEC]">
+        <div className="flex min-h-screen flex-col items-center justify-center bg-page px-6 py-12 text-ink">
             <main className="flex w-full max-w-sm flex-col gap-6">
                 <div className="flex flex-col gap-1">
-                    <p className="text-sm font-medium text-[#706f6c] dark:text-[#A1A09A]">{name}</p>
+                    <p className="text-sm font-medium text-muted">{name}</p>
                     <h1 className="text-2xl font-semibold">{title}</h1>
-                    {description && <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">{description}</p>}
+                    {description && <p className="text-sm text-muted">{description}</p>}
                 </div>
 
                 {status && (

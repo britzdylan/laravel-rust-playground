@@ -1,6 +1,14 @@
 import '../css/app.css';
 import { createInertiaApp, router } from '@inertiajs/react';
 
+import { watchTheme } from './theme';
+import { watchStatus } from './toast';
+
+if (typeof document !== 'undefined') {
+    watchStatus();
+    watchTheme();
+}
+
 void createInertiaApp({
     serverHead: true,
     progress: {

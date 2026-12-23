@@ -1,6 +1,6 @@
 import { Form, Link } from '@inertiajs/react';
 
-import { SubmitButton } from '../../components/TextField';
+import Button from '../../components/Button';
 import { useTranslation } from '../../lang';
 import AuthLayout from '../../layouts/AuthLayout';
 
@@ -15,7 +15,9 @@ export default function VerifyEmail({ email }: Props) {
         <AuthLayout title={t('auth.verify_email.title')} description={t('auth.verify_email.description', { email })}>
             <Form action="/verify-email" method="post" className="flex flex-col">
                 {({ processing }) => (
-                    <SubmitButton processing={processing}>{t('auth.verify_email.resend')}</SubmitButton>
+                    <Button type="submit" processing={processing}>
+                        {t('auth.verify_email.resend')}
+                    </Button>
                 )}
             </Form>
 

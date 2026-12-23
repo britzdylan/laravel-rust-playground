@@ -1,6 +1,7 @@
 import { Form, Link } from '@inertiajs/react';
 
-import TextField, { SubmitButton } from '../../components/TextField';
+import Button from '../../components/Button';
+import Input from '../../components/Input';
 import { useTranslation } from '../../lang';
 import AuthLayout from '../../layouts/AuthLayout';
 
@@ -12,7 +13,7 @@ export default function ForgotPassword() {
             <Form action="/forgot-password" method="post" className="flex flex-col gap-4">
                 {({ errors, processing }) => (
                     <>
-                        <TextField
+                        <Input
                             label={t('auth.fields.email')}
                             name="email"
                             type="email"
@@ -22,7 +23,9 @@ export default function ForgotPassword() {
                             error={errors.email}
                         />
 
-                        <SubmitButton processing={processing}>{t('auth.forgot_password.submit')}</SubmitButton>
+                        <Button type="submit" processing={processing}>
+                            {t('auth.forgot_password.submit')}
+                        </Button>
                     </>
                 )}
             </Form>
