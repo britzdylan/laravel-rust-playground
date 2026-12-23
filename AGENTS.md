@@ -76,6 +76,14 @@ The decision is from [issue #8](https://github.com/britzdylan/laravel-rust-playg
 - Code that sends an email because a client asks for it calls `limits::email_to(address)` first, before it looks up the account. An address gets 3 at once, then 1 each 15 minutes.
 - The framework fills a limit again bit by bit. `Limit::per(3, 15.minutes())` lets a 4th request through after 5 minutes.
 
+## Health and logs
+
+The decision is from [issue #9](https://github.com/britzdylan/laravel-rust-playground/issues/9).
+
+- `/up` is the liveness check. `/ready` checks the services that a request needs (`src/http/handlers/readiness.rs`). When a driver starts to use a new service, add its check there.
+- `add_log_context` puts `request_id` and `user_id` on each log line of a request, and of the jobs that it queues. Do not put a secret or personal data in `context::add`.
+- A log line gets its values as `tracing` fields (`tracing::warn!(order_id, "...")`), not inside the message.
+
 ## Translations
 
 The decision is from [issue #5](https://github.com/britzdylan/laravel-rust-playground/issues/5). The framework has no translation support, so the application uses the `laravel-rust-localization` package.

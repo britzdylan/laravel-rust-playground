@@ -58,6 +58,7 @@
     "codes.M_AUTH_UPDATE_PASSWORD": "Your password has been reset.",
     "codes.M_AUTH_USER": "These are your account details.",
     "codes.M_AUTH_VALIDATE_PASSWORD_RESET": "This password reset link is valid.",
+    "codes.M_READY": "The application is ready.",
     "dashboard.greeting": "Hello, :name",
     "dashboard.signed_in_as": "You're signed in as :email.",
     "dashboard.title": "Dashboard",

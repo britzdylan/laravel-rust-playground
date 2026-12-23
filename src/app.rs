@@ -8,7 +8,7 @@ use laravel_rust_localization::{LocalizationConfig, LocalizationExt, Source};
 
 use crate::config::services::Proxies;
 use crate::http::envelope;
-use crate::http::middleware::{HandleInertiaRequests, set_user_locale};
+use crate::http::middleware::{HandleInertiaRequests, add_log_context, set_user_locale};
 use crate::models::User;
 use crate::{lang, routes};
 
@@ -49,7 +49,11 @@ pub fn configure() -> ApplicationBuilder {
             auth.session::<model::Users<User>>();
         })
         .with_routing(|routing, _| {
-            routing.web(routes::web::routes).api(routes::api::routes).health("/up");
+            routing
+                .web(routes::web::routes)
+                .api(routes::api::routes)
+                .routes(routes::health::routes)
+                .health("/up");
         })
         .with_middleware(|middleware, config| {
             let proxies = &config.section::<Proxies>().trusted;
@@ -59,7 +63,8 @@ pub fn configure() -> ApplicationBuilder {
             }
 
             middleware.web(|web| {
-                web.append(set_user_locale)
+                web.append(add_log_context)
+                    .append(set_user_locale)
                     .append(inertia::middleware(HandleInertiaRequests));
             });
 
@@ -68,8 +73,13 @@ pub fn configure() -> ApplicationBuilder {
                 api.append(EncryptCookies::default())
                     .append(StartSession)
                     .append(PreventRequestForgery::default())
+                    .append(add_log_context)
                     .append(set_user_locale);
             });
+        })
+        // The app is open to the internet, so a client must not choose the IDs of its traces.
+        .with_logging(|logging, _| {
+            logging.continue_incoming_traces(false);
         })
         .with_errors(|errors, _| {
             errors.respond(envelope::render_error);
