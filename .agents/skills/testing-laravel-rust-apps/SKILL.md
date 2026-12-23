@@ -5,6 +5,8 @@ description: Writes straightforward, high-signal tests for Laravel for Rust appl
 
 # Testing Laravel for Rust Applications
 
+**The rules in "Testing" of `AGENTS.md` come first.** A functional test comes before a direct test. Write a direct test only for a case that a functional test cannot reach.
+
 Consult `<docs>/testing.md` (found via `node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs`) and the `# Testing` section of any subsystem guide (`queues.md`, `mail.md`, `events.md`, `notifications.md`, `http-client.md`, `filesystem.md`) for exact assertion methods.
 
 ## Core Testing Philosophy

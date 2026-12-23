@@ -14,8 +14,10 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `src/console/` — Console commands and the schedule, when the application has them.
 - `database/migrations/` — Database migrations.
 - `resources/js/pages/` — Inertia React page components, with their layouts in `resources/js/layouts/` and shared parts in `resources/js/components/`.
-- `tests/` — Feature and direct component tests (`#[laravel::test]`).
+- `tests/` — Functional tests (`#[laravel::test]`). Unit tests are in `tests/unit/`.
 - `e2e/` — Browser tests (Playwright).
+- `docs/specs/` — One spec for each issue.
+- `.claude/` — The agents, hooks and skills of the [agent loop](docs/agent-loop.md).
 - `packages/` — Reusable Laravel for Rust packages (workspace crates with a `ServiceProvider`), registered in `src/app.rs` with `with_providers`. Each has its own `tests/`.
 
 ## Commands
@@ -27,7 +29,8 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - Typecheck frontend: `npm run types:check`
 - Lint/format frontend: `npm run check` / `npm run check:fix`
 - Build frontend assets: `npm run build` (or `npm run build:ssr` for SSR)
-- Browser test of the auth flow: `npm run test:e2e` (needs Postgres and Mailpit). Run it when you change a page or an email of that flow.
+- Browser tests: `npm run test:e2e` (needs Postgres and Mailpit).
+- Test the agent guard and the version check: `npm run test:agents`
 
 ## Conventions
 
@@ -35,7 +38,40 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - Check sibling files before adding new code and match the application's existing patterns. Be disciplined about creating new folders—organize cleanly by domain, keep a model's factory and policy in the same file as the model, and group small sets of events or listeners together rather than splitting every type into its own file.
 - Keep handlers lean and resource-oriented, using standard CRUD actions (`index`, `show`, `create`, `store`, `edit`, `update`, `destroy`). When an operation doesn't fit those verbs, create a focused sub-resource handler module rather than adding custom verb functions to an existing resource.
 - Write expressive, direct, idiomatic Rust. Favor clear domain names, short cohesive functions, and shallow structure over layers of indirection (no speculative repositories or abstract wrappers). Use comments sparingly—only for a non-obvious *why*, never to narrate what the code does.
-- Keep tests straightforward and focused on app behavior. Write HTTP feature tests (`app.get`, `app.post`, etc.) with subsystem fakes (`queue::fake`, `mail::fake`, etc.), and test jobs, listeners, and scheduled logic directly in their own test files. Verify changes with real tests rather than throwaway scripts, and do not test framework behavior itself.
+- Keep tests straightforward and focused on app behavior. Verify changes with real tests rather than throwaway scripts, and do not test framework behavior itself. See [Testing](#testing).
+
+## Testing
+
+- A functional test comes first: an HTTP test (`app.get`, `app.post`) with subsystem fakes (`queue::fake`, `mail::fake`), or a test that runs a command or the queue worker.
+- Write a unit test only for a case that a functional test cannot reach. Put it in `tests/unit/`.
+- A unit test and a functional test never check the same behaviour. When a functional test covers it, delete the unit test.
+- A job, listener or scheduled task gets a direct test only for a case that a functional test cannot reach.
+- Browser tests in `e2e/` cover all user stories, with the good cases and the bad cases.
+- Write a test from the requirement (the issue or the spec), not from the code. When a test agrees with the requirement and fails, fix the code.
+
+## Checks and CI
+
+CI is off while the product is in early development. `.github/workflows/ci.yml` runs only when a person starts it. Before you open a pull request, run all of these on your computer:
+
+```sh
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test
+npm run types:check
+npm run check
+npm run build
+npm run test:e2e
+```
+
+To turn CI on again, add `push` and `pull_request` to `on:` in the workflow.
+
+## Framework version
+
+Laravel for Rust is young. Before work on an issue, use the `checking-framework-version` skill. When a new release is out and each package supports it, upgrade first, in its own commit. When a package does not support it, stay, and say this in the pull request.
+
+## Packages
+
+Before you build a new feature, look for a package, first in the framework. Use the `checking-for-packages` skill. Use a package when we must write 10% of the work or less. Build the feature when we must write 20% or more. Between these, ask the owner. A package must also support the framework version in use, have a permissive license and be maintained.
 
 ## Ownership
 
@@ -49,7 +85,9 @@ The decision is from [issue #4](https://github.com/britzdylan/laravel-rust-playg
 
 ## Frontend
 
-The decision is from [issue #6](https://github.com/britzdylan/laravel-rust-playground/issues/6). The shared parts are written by hand on native elements (`dialog`, `popover`, `select`), with Tailwind. Do not add shadcn/ui or another component library.
+The component library is shadcn/ui, with the default style that it ships with. Do not change its theme. This replaces the decision of issue #6.
+
+[Issue #57](https://github.com/britzdylan/laravel-rust-saas-starter/issues/57) moves the parts that were written by hand to shadcn/ui. Until that is done, the rules below apply to the current parts, and do not write a new part by hand that shadcn/ui has.
 
 - A page behind sign-in uses `AppLayout`. A settings page uses `SettingsLayout`; add its entry to `pages` there.
 - Before you write a new part, look in `resources/js/components/`. A new `<dialog>` uses `useModal`.
@@ -114,7 +152,7 @@ How to use it:
 
 ## Skills
 
-Load the relevant skill under `.agents/skills/` when working on these areas:
+Load the relevant skill under `.agents/skills/` when working on these areas. `.claude/skills/` has a link to each one.
 
 - `writing-laravel-rust-apps` — Locating version-matched framework docs, application structure, resource handlers, action functions, and Rust style.
 - `database-and-models` — Models, typed queries, relationships, forward-only migrations, schema builder, and factories.
@@ -122,5 +160,9 @@ Load the relevant skill under `.agents/skills/` when working on these areas:
 - `auth-and-authorization` — Session/request authentication, auth pages, `#[policy]` structs, and permission checks.
 - `queues-and-workflows` — Queued jobs, durable workflows, events, listeners, and scheduled tasks.
 - `testing-laravel-rust-apps` — Writing feature tests, database/factory/seeder setup, faking subsystems, and testing jobs and scheduled code directly.
+- `writing-browser-tests` — Playwright tests for the user stories, with good and bad cases.
+- `translating-the-application` — Adding and checking the texts in `resources/lang/` after a change.
+- `checking-for-packages` — Looking for a package before a feature is built.
+- `checking-framework-version` — Finding a new `laravel-rust` release and the packages that stop an upgrade.
 - `inertia-frontend` — Building Inertia v3 + React + TypeScript pages, forms, shared props, and Vite Plus assets.
 - `upgrading-laravel-rust` — Upgrading `laravel-rust` to the latest release and applying applicable changes from the bundled `docs/upgrade.md`.

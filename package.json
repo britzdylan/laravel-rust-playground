@@ -14,7 +14,9 @@
         "types:check": "tsc --noEmit",
         "check": "vp check",
         "check:fix": "vp check --fix",
-        "test:e2e": "vp build && cargo build && playwright test"
+        "test:e2e": "vp build && cargo build && playwright test",
+        "test:agents": "node --test .claude/hooks/guard.test.mjs .agents/skills/checking-framework-version/scripts/check.test.mjs",
+        "issue": "claude --agent orchestrator"
     },
     "dependencies": {
         "@inertiajs/react": "^3.11.0",

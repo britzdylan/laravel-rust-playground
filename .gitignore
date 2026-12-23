@@ -6,6 +6,7 @@
 /.cargo/config.local.toml
 /.codex
 /.cursor/
+/.claude/settings.local.json
 /.idea
 /.nova
 /.vite

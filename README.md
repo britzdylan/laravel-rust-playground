@@ -109,7 +109,8 @@ npm run services:down
 
 ## Checks
 
-The services must run for the tests. The tests use numbered copies of the database, so your data stays.
+CI is off while the product is in early development, so run the checks on your computer. The services must run for the
+tests. The tests use numbered copies of the database, so your data stays.
 
 ```bash
 cargo fmt --check
@@ -118,6 +119,7 @@ cargo test
 npm run types:check
 npm run check
 npm run build
+npm run test:e2e
 ```
 
 ### Browser test
@@ -137,6 +139,16 @@ npm run test:e2e
 
 The command builds the app and runs it with a queue worker on port 8100. Each run makes one new account in your
 database.
+
+## Run an issue with agents
+
+With [Claude Code](https://claude.com/claude-code), one command takes a GitHub issue to a pull request:
+
+```bash
+npm run issue -- 11
+```
+
+[`docs/agent-loop.md`](docs/agent-loop.md) explains the agents and the steps.
 
 ## Project notes and deployment
 
