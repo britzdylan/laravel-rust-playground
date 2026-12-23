@@ -6,7 +6,14 @@ import { defineConfig, lazyPlugins } from 'vite-plus';
 
 export default defineConfig(({ isSsrBuild }) => ({
     lint: {
-        ignorePatterns: ['public/**', 'bootstrap/ssr/**', 'storage/**', 'target/**', 'test-results/**'],
+        ignorePatterns: [
+            'public/**',
+            'bootstrap/ssr/**',
+            'storage/**',
+            'target/**',
+            'test-results/**',
+            '.claude/skills/**',
+        ],
         options: { denyWarnings: true, typeAware: true, typeCheck: true },
         plugins: ['eslint', 'typescript', 'unicorn', 'oxc', 'react'],
         // Text for users comes from `resources/lang`. Product names are the same in each language.
@@ -16,7 +23,7 @@ export default defineConfig(({ isSsrBuild }) => ({
         printWidth: 120,
         tabWidth: 4,
         singleQuote: true,
-        ignorePatterns: ['**/*.md', 'resources/views/**'],
+        ignorePatterns: ['**/*.md', 'resources/views/**', '.claude/skills/**'],
     },
     plugins: lazyPlugins(() => [
         laravel({

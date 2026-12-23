@@ -1,9 +1,9 @@
 name: CI
 
+# Off while the product is in early development: it runs only when a person starts it. Run the checks on your computer
+# (see "Checks and CI" in AGENTS.md). To turn it on again, add `push` and `pull_request` here.
 on:
-    push:
-        branches: [main, master, 0.x]
-    pull_request:
+    workflow_dispatch:
 
 permissions:
     contents: read
