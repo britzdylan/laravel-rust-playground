@@ -17,13 +17,14 @@ name = "app"
 icu_datetime = "2"
 icu_decimal = "2"
 icu_locale_core = "2"
+idna = "1"
 laravel-rust = { version = "0.5", features = ["database-postgres", "redis", "sqs", "opentelemetry"] }
+lettre = { version = "0.11", default-features = false, features = ["smtp-transport", "tokio1", "tokio1-rustls-tls"] }
 mimalloc = "0.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-smtp-for-laravel = "0.3"
 thiserror = "2"
-tokio = { version = "1", features = ["fs", "io-util", "macros"] }
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "time"] }
 tracing = "0.1"
 
 # Line tables keep panic and backtrace locations while making builds faster and binaries smaller.
@@ -32,7 +33,3 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
-
-[patch.crates-io]
-# Upstream pins laravel-rust 0.4; remove once 0.5-compatible releases are out.
-smtp-for-laravel = { path = "patches/smtp-for-laravel" }

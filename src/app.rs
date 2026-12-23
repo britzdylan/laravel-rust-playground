@@ -9,17 +9,14 @@ use crate::config::services::Proxies;
 use crate::http::envelope;
 use crate::http::middleware::{HandleInertiaRequests, add_log_context, localize};
 use crate::models::User;
-use crate::routes;
+use crate::{routes, smtp};
 
 laravel::db::migrations!(fn migrations = "database/migrations");
 
 pub fn configure() -> ApplicationBuilder {
-    Application::configure()
+    smtp::register(Application::configure())
         .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
-        .with_providers(|providers| {
-            providers.add(smtp_for_laravel::SmtpServiceProvider);
-        })
         .with_services(|app| {
             app.instance(PasswordRule::min(8).max(255).letters().mixed_case().numbers());
         })

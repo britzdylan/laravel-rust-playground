@@ -10,12 +10,12 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `src/http/middleware/` — Application middleware (including `HandleInertiaRequests`).
 - `src/models/` — Database models and factories.
 - `src/config/` — Application configuration structs.
+- `src/smtp.rs` — The `smtp` mailer. The framework has none, and `smtp-for-laravel` does not support its version yet.
 - `src/listeners/` — Event listeners. Put the events of the application in `src/events/`.
 - `src/console/` — Console commands and the schedule, when the application has them.
 - `database/migrations/` — Database migrations.
 - `resources/js/pages/` — Inertia React page components, with their layouts in `resources/js/layouts/` and shared parts in `resources/js/components/`.
 - `lang/` — One translation file for each language other than English.
-- `patches/` — Copies of packages that do not support the framework version yet (see `[patch.crates-io]` in `Cargo.toml`).
 - `tests/` — Functional tests (`#[laravel::test]`). Unit tests are in `tests/unit/`.
 - `e2e/` — Browser tests (Playwright).
 - `docs/specs/` — One spec for each issue.
