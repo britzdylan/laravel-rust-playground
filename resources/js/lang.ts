@@ -29,6 +29,13 @@ export function useTranslation() {
         return typeof message === 'string' ? fill(message, params) : key;
     }
 
+    /** The text of a `message` code from the API, such as `E_INVALID_TOKEN`. */
+    function codeText(code: string): string {
+        const message = lookup(translations, `codes.${code}`);
+
+        return typeof message === 'string' ? message : code;
+    }
+
     function number(value: number): string {
         return new Intl.NumberFormat(locale).format(value);
     }
@@ -53,5 +60,5 @@ export function useTranslation() {
         return new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(value));
     }
 
-    return { locale, t, tc, number, date };
+    return { locale, t, tc, codeText, number, date };
 }

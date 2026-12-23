@@ -2,6 +2,7 @@ use laravel::auth::Auth;
 use laravel::rate_limit;
 use laravel::validation::ValidRequest;
 
+use crate::http::codes;
 use crate::http::envelope::{self, Envelope};
 use crate::http::handlers::sessions::{Login, login_limit};
 use crate::models::User;
@@ -12,18 +13,18 @@ pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
     rate_limit::attempt(&key, login_limit()).await??;
 
     let Some(user) = auth.validate(&login.email, &login.password).await? else {
-        return Err(envelope::fail(401, "E_INVALID_CREDENTIALS"));
+        return Err(envelope::fail(401, codes::E_INVALID_CREDENTIALS));
     };
 
     auth.login(&user).remember(login.remember).await?;
 
     rate_limit::clear(&key).await?;
 
-    Ok(Envelope::ok("M_AUTH_LOGIN", user))
+    Ok(Envelope::ok(codes::M_AUTH_LOGIN, user))
 }
 
 pub async fn destroy(auth: Auth<User>) -> laravel::Result<Envelope<()>> {
     auth.logout().await?;
 
-    Ok(Envelope::message("M_AUTH_LOGOUT"))
+    Ok(Envelope::message(codes::M_AUTH_LOGOUT))
 }

@@ -3,6 +3,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
+use app::http::codes;
 use app::http::middleware::PAGE_TEXT_GROUPS;
 use app::lang::{date, money, number};
 use app::mail::{PasswordChanged, ResetYourPassword, VerifyYourEmail, Welcome};
@@ -563,6 +564,14 @@ fn every_language_file_matches_english() {
             path.display()
         );
     }
+}
+
+#[test]
+fn every_api_code_has_a_text() {
+    let codes: BTreeSet<String> = codes::ALL.iter().map(|code| format!("codes.{code}")).collect();
+    let texts: BTreeSet<String> = english().into_keys().filter(|key| key.starts_with("codes.")).collect();
+
+    assert_eq!(codes, texts);
 }
 
 #[test]

@@ -3,6 +3,7 @@ use laravel::axum::http::HeaderMap;
 use laravel::prelude::*;
 
 use crate::actions;
+use crate::http::codes;
 use crate::http::envelope::Envelope;
 use crate::http::handlers::registrations::Registration;
 use crate::lang;
@@ -17,5 +18,5 @@ pub async fn store(
     let locale = lang::browser_language(&headers);
     let user = actions::auth::register(&auth, &verification, &form, locale).await?;
 
-    Ok(Envelope::created("M_AUTH_REGISTER", user))
+    Ok(Envelope::created(codes::M_AUTH_REGISTER, user))
 }

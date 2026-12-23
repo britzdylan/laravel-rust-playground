@@ -1,50 +1,84 @@
 use laravel::http::middleware::TokenMismatch;
+use laravel::pagination::Paginator;
 use laravel::prelude::*;
 use laravel::validation::InvalidInput;
 use laravel_rust_localization::{LocalizationConfig, Scope, ValidationTranslator};
 use serde::Serialize;
 use serde_json::{Value, json};
 
+use crate::http::codes::{self, Code};
+
 /// A successful API response: `{ "success": true, "message": "M_…", "data": … }`.
 ///
 /// `message` is a code the client translates, never a sentence.
 pub struct Envelope<T> {
     status: StatusCode,
-    message: &'static str,
+    message: Code,
     data: T,
+    meta: Option<Meta>,
+}
+
+/// Where a page of a list is in the whole list.
+#[derive(Serialize)]
+struct Meta {
+    page: u64,
+    per_page: u64,
+    total: u64,
+    last_page: u64,
 }
 
 impl<T: Serialize> Envelope<T> {
-    pub fn ok(message: &'static str, data: T) -> Self {
+    pub fn ok(message: Code, data: T) -> Self {
         Self {
             status: StatusCode::OK,
             message,
             data,
+            meta: None,
         }
     }
 
-    pub fn created(message: &'static str, data: T) -> Self {
+    pub fn created(message: Code, data: T) -> Self {
         Self {
             status: StatusCode::CREATED,
-            message,
-            data,
+            ..Self::ok(message, data)
         }
     }
 }
 
 impl Envelope<()> {
-    pub fn message(message: &'static str) -> Self {
+    pub fn message(message: Code) -> Self {
         Self::ok(message, ())
+    }
+}
+
+impl<T: Serialize> Envelope<Vec<T>> {
+    /// One page of a list: the items in `data`, and their place in the list in `meta`.
+    pub fn page(message: Code, page: Paginator<T>) -> Self {
+        let meta = Meta {
+            page: page.current_page(),
+            per_page: page.per_page(),
+            total: page.total(),
+            last_page: page.last_page(),
+        };
+
+        Self {
+            meta: Some(meta),
+            ..Self::ok(message, page.into_items())
+        }
     }
 }
 
 impl<T: Serialize> IntoResponse for Envelope<T> {
     fn into_response(self) -> Response {
-        let body = json!({
+        let mut body = json!({
             "success": true,
             "message": self.message,
             "data": self.data,
         });
+
+        if let Some(meta) = self.meta {
+            body["meta"] = json!(meta);
+        }
 
         (self.status, Json(body)).into_response()
     }
@@ -53,9 +87,9 @@ impl<T: Serialize> IntoResponse for Envelope<T> {
 /// An API failure carrying its own error code, such as `E_INVALID_CREDENTIALS`.
 #[derive(Debug, thiserror::Error)]
 #[error("{0}")]
-pub struct Failure(pub &'static str);
+pub struct Failure(pub Code);
 
-pub fn fail(status: u16, code: &'static str) -> laravel::Error {
+pub fn fail(status: u16, code: Code) -> laravel::Error {
     laravel::Error::new(status, Failure(code))
 }
 
@@ -100,27 +134,27 @@ fn is_api(path: &str) -> bool {
     path == "/api" || path.starts_with("/api/")
 }
 
-fn error_code(error: &laravel::Error, status: StatusCode) -> &'static str {
-    if let Some(Failure(code)) = error.downcast_ref::<Failure>() {
+fn error_code(error: &laravel::Error, status: StatusCode) -> Code {
+    if let Some(&Failure(code)) = error.downcast_ref::<Failure>() {
         return code;
     }
 
     if error.is::<InvalidInput>() {
-        return "E_VALIDATION_ERROR";
+        return codes::E_VALIDATION_ERROR;
     }
 
     if error.is::<TokenMismatch>() {
-        return "E_TOKEN_MISMATCH";
+        return codes::E_TOKEN_MISMATCH;
     }
 
     match status.as_u16() {
-        401 => "E_UNAUTHENTICATED",
-        403 => "E_FORBIDDEN",
-        404 => "E_NOT_FOUND",
-        405 => "E_METHOD_NOT_ALLOWED",
-        413 => "E_PAYLOAD_TOO_LARGE",
-        429 => "E_TOO_MANY_REQUESTS",
-        500.. => "E_SERVER_ERROR",
-        _ => "E_BAD_REQUEST",
+        401 => codes::E_UNAUTHENTICATED,
+        403 => codes::E_FORBIDDEN,
+        404 => codes::E_NOT_FOUND,
+        405 => codes::E_METHOD_NOT_ALLOWED,
+        413 => codes::E_PAYLOAD_TOO_LARGE,
+        429 => codes::E_TOO_MANY_REQUESTS,
+        500.. => codes::E_SERVER_ERROR,
+        _ => codes::E_BAD_REQUEST,
     }
 }
