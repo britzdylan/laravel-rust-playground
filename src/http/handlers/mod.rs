@@ -1,4 +1,5 @@
 pub mod api;
+pub mod appearance;
 pub mod dashboard;
 pub mod email_verifications;
 pub mod password_reset_links;

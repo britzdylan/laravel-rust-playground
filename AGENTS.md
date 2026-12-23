@@ -13,7 +13,7 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `src/listeners/` — Event listeners. Put the events of the application in `src/events/`.
 - `src/console/` — Console commands and the schedule, when the application has them.
 - `database/migrations/` — Database migrations.
-- `resources/js/pages/` — Inertia React page components.
+- `resources/js/pages/` — Inertia React page components, with their layouts in `resources/js/layouts/` and shared parts in `resources/js/components/`.
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
 - `packages/` — Reusable Laravel for Rust packages (workspace crates with a `ServiceProvider`), registered in `src/app.rs` with `with_providers`. Each has its own `tests/`.
 
@@ -44,6 +44,16 @@ The decision is from [issue #4](https://github.com/britzdylan/laravel-rust-playg
 - A user owns their profile, password, notification preferences and inbox.
 - Only owners manage billing, members, the team name and team deletion.
 - Team pages use `/teams/{team}/...`. A user who is not a member gets 404.
+
+## Frontend
+
+The decision is from [issue #6](https://github.com/britzdylan/laravel-rust-playground/issues/6). The shared parts are written by hand on native elements (`dialog`, `popover`, `select`), with Tailwind. Do not add shadcn/ui or another component library.
+
+- A page behind sign-in uses `AppLayout`. A settings page uses `SettingsLayout`; add its entry to `pages` there.
+- Before you write a new part, look in `resources/js/components/`. A new `<dialog>` uses `useModal`.
+- The colours `page`, `surface`, `ink`, `muted` and `line` follow the theme. Add `dark:` only for other colours.
+- The toast shows the `status` shared prop, so a handler only needs `.with("status", trans(..))`.
+- Test a new page at widths of 375 px and 1280 px, in light and dark, and with the keyboard only.
 
 ## Translations
 

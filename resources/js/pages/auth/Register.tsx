@@ -1,6 +1,7 @@
 import { Form, Link } from '@inertiajs/react';
 
-import TextField, { SubmitButton } from '../../components/TextField';
+import Button from '../../components/Button';
+import Input from '../../components/Input';
 import { useTranslation } from '../../lang';
 import AuthLayout from '../../layouts/AuthLayout';
 
@@ -18,7 +19,7 @@ export default function Register() {
                 {({ errors, processing }) => (
                     <>
                         <div className="grid grid-cols-2 gap-3">
-                            <TextField
+                            <Input
                                 label={t('auth.fields.first_name')}
                                 name="first_name"
                                 autoComplete="given-name"
@@ -26,7 +27,7 @@ export default function Register() {
                                 autoFocus
                                 error={errors.first_name}
                             />
-                            <TextField
+                            <Input
                                 label={t('auth.fields.last_name')}
                                 name="last_name"
                                 autoComplete="family-name"
@@ -34,7 +35,7 @@ export default function Register() {
                                 error={errors.last_name}
                             />
                         </div>
-                        <TextField
+                        <Input
                             label={t('auth.fields.email')}
                             name="email"
                             type="email"
@@ -42,7 +43,7 @@ export default function Register() {
                             required
                             error={errors.email}
                         />
-                        <TextField
+                        <Input
                             label={t('auth.fields.password')}
                             name="password"
                             type="password"
@@ -50,7 +51,7 @@ export default function Register() {
                             required
                             error={errors.password}
                         />
-                        <TextField
+                        <Input
                             label={t('auth.fields.password_confirmation')}
                             name="password_confirmation"
                             type="password"
@@ -58,19 +59,18 @@ export default function Register() {
                             required
                             error={errors.password_confirmation}
                         />
-                        <p className="text-xs text-[#706f6c] dark:text-[#A1A09A]">{t('auth.register.password_hint')}</p>
+                        <p className="text-xs text-muted">{t('auth.register.password_hint')}</p>
 
-                        <SubmitButton processing={processing}>{t('auth.register.submit')}</SubmitButton>
+                        <Button type="submit" processing={processing}>
+                            {t('auth.register.submit')}
+                        </Button>
                     </>
                 )}
             </Form>
 
-            <p className="text-sm text-[#706f6c] dark:text-[#A1A09A]">
+            <p className="text-sm text-muted">
                 {t('auth.register.have_account')}{' '}
-                <Link
-                    href="/login"
-                    className="font-medium text-[#1b1b18] underline underline-offset-4 dark:text-[#EDEDEC]"
-                >
+                <Link href="/login" className="font-medium text-ink underline underline-offset-4">
                     {t('auth.register.log_in')}
                 </Link>
             </p>

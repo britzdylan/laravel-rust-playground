@@ -3,7 +3,7 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    dashboard, email_verifications, password_reset_links, password_resets, registrations, sessions, welcome,
+    appearance, dashboard, email_verifications, password_reset_links, password_resets, registrations, sessions, welcome,
 };
 
 pub fn routes(route: &mut Router) {
@@ -40,6 +40,8 @@ pub fn routes(route: &mut Router) {
 
         route.middleware(RequireVerifiedEmail).group(|route| {
             route.get("/dashboard", dashboard::show);
+            route.redirect("/settings", "/settings/appearance");
+            route.get("/settings/appearance", appearance::show);
         });
     });
 
