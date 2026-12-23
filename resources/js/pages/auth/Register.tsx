@@ -1,7 +1,7 @@
 import { Form, Link } from '@inertiajs/react';
 
-import Button from '../../components/Button';
 import Input from '../../components/Input';
+import { Button } from '../../components/ui/button';
 import { useTranslation } from '../../lang';
 import AuthLayout from '../../layouts/AuthLayout';
 
@@ -59,18 +59,18 @@ export default function Register() {
                             required
                             error={errors.password_confirmation}
                         />
-                        <p className="text-xs text-muted">{t('auth.register.password_hint')}</p>
+                        <p className="text-xs text-muted-foreground">{t('auth.register.password_hint')}</p>
 
-                        <Button type="submit" processing={processing}>
+                        <Button type="submit" disabled={processing}>
                             {t('auth.register.submit')}
                         </Button>
                     </>
                 )}
             </Form>
 
-            <p className="text-sm text-muted">
+            <p className="text-sm text-muted-foreground">
                 {t('auth.register.have_account')}{' '}
-                <Link href="/login" className="font-medium text-ink underline underline-offset-4">
+                <Link href="/login" className="font-medium text-foreground underline underline-offset-4">
                     {t('auth.register.log_in')}
                 </Link>
             </p>

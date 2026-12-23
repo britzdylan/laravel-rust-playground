@@ -1,15 +1,20 @@
-import type { InputHTMLAttributes } from 'react';
+import { useId, type ComponentProps } from 'react';
 
-interface Props extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
+import { Checkbox as Control } from './ui/checkbox';
+import { Field, FieldLabel } from './ui/field';
+
+interface Props extends ComponentProps<typeof Control> {
     label: string;
     name: string;
 }
 
-export default function Checkbox({ label, ...input }: Props) {
+export default function Checkbox({ label, ...checkbox }: Props) {
+    const id = useId();
+
     return (
-        <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" className="size-4 accent-ink" {...input} />
-            {label}
-        </label>
+        <Field orientation="horizontal" className="w-auto">
+            <Control id={id} {...checkbox} />
+            <FieldLabel htmlFor={id}>{label}</FieldLabel>
+        </Field>
     );
 }

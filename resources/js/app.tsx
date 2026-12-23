@@ -1,6 +1,7 @@
 import '../css/app.css';
 import { createInertiaApp, router } from '@inertiajs/react';
 
+import { toast, ToastProvider } from './components/ui/toast';
 import { watchTheme } from './theme';
 import { watchStatus } from './toast';
 
@@ -12,8 +13,10 @@ if (typeof document !== 'undefined') {
 void createInertiaApp({
     serverHead: true,
     progress: {
-        color: '#F53003',
+        color: 'var(--primary)',
     },
+    // Each page renders its own layout, so the list of messages lives above the pages.
+    withApp: (app) => <ToastProvider toastManager={toast}>{app}</ToastProvider>,
 });
 
 if (typeof document !== 'undefined') {

@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+import { TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow, Table as TableRoot } from './ui/table';
+
 export interface Column<Row> {
     key: string;
     header: string;
@@ -15,36 +17,35 @@ interface Props<Row> {
 
 export default function Table<Row>({ caption, columns, rows, rowKey }: Props<Row>) {
     return (
-        // A wide table scrolls, and the keyboard must be able to scroll it.
+        // A wide table scrolls, and the keyboard must be able to scroll it. So this region scrolls,
+        // and not the container inside the part.
         <div
             role="region"
             aria-label={caption}
             tabIndex={0}
-            className="overflow-x-auto rounded-lg border border-line bg-surface"
+            className="overflow-x-auto rounded-lg border bg-card outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 *:data-[slot=table-container]:overflow-visible"
         >
-            <table className="w-full text-left text-sm">
-                <caption className="sr-only">{caption}</caption>
-                <thead className="border-b border-line text-muted">
-                    <tr>
+            <TableRoot>
+                <TableCaption className="sr-only mt-0">{caption}</TableCaption>
+                <TableHeader>
+                    <TableRow>
                         {columns.map((column) => (
-                            <th key={column.key} scope="col" className="px-4 py-2 font-medium whitespace-nowrap">
+                            <TableHead key={column.key} scope="col">
                                 {column.header}
-                            </th>
+                            </TableHead>
                         ))}
-                    </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
                     {rows.map((row) => (
-                        <tr key={rowKey(row)}>
+                        <TableRow key={rowKey(row)}>
                             {columns.map((column) => (
-                                <td key={column.key} className="px-4 py-3">
-                                    {column.cell(row)}
-                                </td>
+                                <TableCell key={column.key}>{column.cell(row)}</TableCell>
                             ))}
-                        </tr>
+                        </TableRow>
                     ))}
-                </tbody>
-            </table>
+                </TableBody>
+            </TableRoot>
         </div>
     );
 }

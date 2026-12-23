@@ -1,9 +1,14 @@
+import { useId } from 'react';
+
 import { useTranslation } from '../lang';
 import { setTheme, useTheme, type Theme } from '../theme';
+import { Field, FieldLabel, FieldLegend, FieldSet } from './ui/field';
+import { RadioGroup, RadioGroupItem } from './ui/radio-group';
 
 export default function ThemeSwitch() {
     const { t } = useTranslation();
     const theme = useTheme();
+    const id = useId();
     const options: [Theme, string][] = [
         ['light', t('settings.appearance.light')],
         ['dark', t('settings.appearance.dark')],
@@ -11,26 +16,18 @@ export default function ThemeSwitch() {
     ];
 
     return (
-        <fieldset className="text-sm">
-            <legend className="mb-1.5 font-medium">{t('settings.appearance.theme')}</legend>
-            <div className="inline-flex rounded-md border border-line bg-surface p-1">
+        <FieldSet>
+            <FieldLegend id={id} variant="label">
+                {t('settings.appearance.theme')}
+            </FieldLegend>
+            <RadioGroup aria-labelledby={id} value={theme} onValueChange={(value) => setTheme(value as Theme)}>
                 {options.map(([value, label]) => (
-                    <label
-                        key={value}
-                        className="cursor-pointer rounded px-3 py-1.5 has-checked:bg-ink has-checked:text-page has-focus-visible:outline-2 has-focus-visible:outline-offset-2"
-                    >
-                        <input
-                            type="radio"
-                            name="theme"
-                            value={value}
-                            checked={theme === value}
-                            onChange={() => setTheme(value)}
-                            className="sr-only"
-                        />
-                        {label}
-                    </label>
+                    <Field key={value} orientation="horizontal">
+                        <RadioGroupItem id={`${id}-${value}`} value={value} />
+                        <FieldLabel htmlFor={`${id}-${value}`}>{label}</FieldLabel>
+                    </Field>
                 ))}
-            </div>
-        </fieldset>
+            </RadioGroup>
+        </FieldSet>
     );
 }

@@ -1,15 +1,20 @@
 import { useTranslation } from '../lang';
-import Button from './Button';
+import { Button } from './ui/button';
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader } from './ui/empty';
 
 export default function LoadError({ onRetry }: { onRetry: () => void }) {
     const { t } = useTranslation();
 
     return (
-        <div role="alert" className="flex flex-col items-center gap-3 rounded-lg border border-line px-6 py-10">
-            <p className="text-sm">{t('ui.load_error.message')}</p>
-            <Button variant="secondary" onClick={onRetry}>
-                {t('ui.load_error.retry')}
-            </Button>
-        </div>
+        <Empty role="alert" className="border">
+            <EmptyHeader>
+                <EmptyDescription>{t('ui.load_error.message')}</EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+                <Button variant="outline" onClick={onRetry}>
+                    {t('ui.load_error.retry')}
+                </Button>
+            </EmptyContent>
+        </Empty>
     );
 }
