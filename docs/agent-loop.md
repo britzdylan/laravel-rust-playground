@@ -44,6 +44,8 @@ After 3 rounds without success, the orchestrator stops and asks you.
 
 ## Guards
 
+**The guards run only in a folder that you trust.** When Claude Code asks if you trust the folder of the project, accept. Until then, the agents run without their guards.
+
 `.claude/hooks/guard.mjs` refuses an edit outside the area of an agent. For the orchestrator, the planner and the reviewer it also permits only a list of commands. Only the orchestrator commits and changes branches.
 
 The guard stops mistakes. It is not a sandbox: a build or a test that an agent runs can still write files. The orchestrator checks the changed files after each agent.
