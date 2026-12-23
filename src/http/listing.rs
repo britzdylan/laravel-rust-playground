@@ -1,6 +1,6 @@
 //! The rules of each list: `?page=2&per_page=50&search=ada&sort=-created_at`.
 
-use laravel::db::{self, Builder, Condition, col};
+use laravel::db::{self, Builder, Condition, Expr, col};
 use laravel::model::Model;
 use laravel::pagination::Paginator;
 
@@ -17,7 +17,7 @@ pub struct ListQuery {
     pub sort: Option<String>,
 }
 
-/// What one list permits. The names are column names.
+/// What one list permits. The names are columns of the model's table.
 pub struct ListRules {
     /// The text columns that `search` looks in.
     pub search: &'static [&'static str],
@@ -31,18 +31,12 @@ impl ListQuery {
     /// The page of `query` that the request asks for. Its links keep the query string.
     pub async fn paginate<M: Model>(&self, query: Builder<M>, rules: &ListRules) -> laravel::Result<Paginator<M>> {
         let (column, descending) = self.order(rules);
-        let order = |column: &str| {
-            if descending {
-                col(column).desc()
-            } else {
-                col(column).asc()
-            }
-        };
+        let order = |expr: Expr| if descending { expr.desc() } else { expr.asc() };
         let page = query
-            .filter(self.matches(rules.search))
-            .order_by(order(column))
+            .filter(self.matches::<M>(rules.search))
+            .order_by(order(own_column::<M>(column)))
             // Rows with the same value must keep their order from one page to the next.
-            .order_by(order("id"))
+            .order_by(order(M::META.key.expr()))
             .paginate(self.per_page())
             .await?;
 
@@ -73,9 +67,14 @@ impl ListQuery {
     }
 
     /// Rows where one of the columns contains the search text. `%` and `_` match only themselves.
-    fn matches(&self, columns: &[&str]) -> Option<Condition> {
+    fn matches<M: Model>(&self, columns: &[&str]) -> Option<Condition> {
         let text: String = self.search.as_deref()?.chars().take(MAX_SEARCH_LENGTH).collect();
 
-        (!columns.is_empty()).then(|| db::any(columns.iter().map(|column| col(column).contains(&text))))
+        (!columns.is_empty()).then(|| db::any(columns.iter().map(|column| own_column::<M>(column).contains(&text))))
     }
+}
+
+/// The column with the name of its table, so that a joined table cannot make the name ambiguous.
+fn own_column<M: Model>(name: &str) -> Expr {
+    col(format!("{}.{name}", M::META.table))
 }

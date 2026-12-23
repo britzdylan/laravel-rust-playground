@@ -2,6 +2,7 @@ use app::http::codes;
 use app::http::envelope::Envelope;
 use app::http::listing::{ListQuery, ListRules};
 use app::models::User;
+use laravel::db::col;
 use laravel::pagination::Paginator;
 use laravel::prelude::{Json, Query};
 use laravel::testing::prelude::*;
@@ -24,6 +25,14 @@ async fn user_page(Query(list): Query<ListQuery>) -> laravel::Result<Json<Pagina
     Ok(Json(list.paginate(User::query(), &USERS).await?))
 }
 
+/// A list of a query that joins a table with columns of the same names, such as `email`.
+async fn joined_users(Query(list): Query<ListQuery>) -> laravel::Result<Envelope<Vec<User>>> {
+    let users = User::query().left_join("users as other", col("other.id").eq(col("users.id")));
+    let page = list.paginate(users, &USERS).await?;
+
+    Ok(Envelope::page(codes::M_AUTH_USER, page))
+}
+
 /// The application has no list yet, so these tests add one.
 fn with_user_list() -> Application {
     app::testing::configure()
@@ -31,6 +40,7 @@ fn with_user_list() -> Application {
             routing.api(|route| {
                 route.get("/test/users", users);
                 route.get("/test/user-page", user_page);
+                route.get("/test/joined-users", joined_users);
             });
         })
         .create()
@@ -171,6 +181,21 @@ async fn a_page_link_keeps_the_query_string(app: Application) -> laravel::Result
     for part in ["per_page=1", "search=x.test", "sort=-email", "page=2"] {
         assert!(next.contains(part), "{next}");
     }
+
+    Ok(())
+}
+
+#[laravel::test(app = with_user_list)]
+async fn a_list_of_a_joined_query_names_its_own_columns(app: Application) -> laravel::Result<()> {
+    create_users(&[("Ada", "b@x.test"), ("Bo", "a@x.test")]).await?;
+
+    let body: Value = app
+        .get("/api/test/joined-users?search=x.test&sort=-email")
+        .await
+        .assert_ok()
+        .json();
+
+    assert_eq!(emails(&body), ["b@x.test", "a@x.test"]);
 
     Ok(())
 }
