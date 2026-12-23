@@ -18,6 +18,31 @@ use serde_json::{Value, json};
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
+/// The keys of the texts that the parts of shadcn/ui on the pages behind sign-in need.
+const PART_KEYS: [&str; 5] = [
+    "ui.sidebar.title",
+    "ui.sidebar.toggle",
+    "ui.notifications",
+    "ui.close",
+    "ui.dismiss",
+];
+
+/// The English texts that shadcn/ui writes in the source of its parts.
+const PART_ENGLISH: [&str; 12] = [
+    "Close",
+    "Dismiss",
+    "Previous",
+    "Next",
+    "More pages",
+    "Go to previous page",
+    "Go to next page",
+    "Toggle Sidebar",
+    "Sidebar",
+    "Displays the mobile sidebar.",
+    "Notifications",
+    "Loading",
+];
+
 type Messages = BTreeMap<String, Value>;
 
 fn language_files() -> PathBuf {
@@ -505,6 +530,30 @@ async fn status_messages_and_the_error_page_use_the_language(app: Application) -
 }
 
 #[laravel::test(app = with_german)]
+async fn a_page_behind_sign_in_gets_the_texts_of_the_parts_in_the_language(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let english = english();
+
+    app.get("/dashboard")
+        .acting_as(&user)
+        .header("accept-language", "de")
+        .await
+        .assert_inertia()
+        .component("Dashboard")
+        .satisfies("translations", |texts: Value| {
+            for key in PART_KEYS.into_iter().chain(["layout.close_menu"]) {
+                let path = format!("/{}", key.replace('.', "/"));
+
+                assert_eq!(texts.pointer(&path), Some(&marked(&english[key])), "{key}");
+            }
+
+            true
+        });
+
+    Ok(())
+}
+
+#[laravel::test(app = with_german)]
 async fn numbers_dates_money_and_plurals_follow_the_language() {
     let at = "2026-12-22T23:30:00Z".parse().unwrap();
     let formats = async || {
@@ -611,6 +660,55 @@ fn every_rule_and_field_of_a_form_has_a_text() {
 
     assert!(needed.contains("validation.required"), "no form was found");
     assert_eq!(missing, Vec::<&String>::new(), "add these texts to en.json");
+}
+
+#[test]
+fn no_part_has_a_fixed_english_text() {
+    let found: Vec<String> = typescript_files("resources/js/components")
+        .flat_map(|path| {
+            let name = path.strip_prefix(ROOT).unwrap().display().to_string();
+
+            fixed_part_texts(&name, &fs::read_to_string(path).unwrap())
+        })
+        .collect();
+
+    assert_eq!(found, Vec::<String>::new());
+}
+
+#[test]
+fn the_parts_take_their_texts_from_the_language_file() {
+    let sources: Vec<String> = typescript_files("resources/js")
+        .map(|path| fs::read_to_string(path).unwrap())
+        .collect();
+    let called: BTreeSet<&str> = sources
+        .iter()
+        .flat_map(|source| calls(source, "t"))
+        .filter_map(|arguments| literal(arguments.first()?))
+        .collect();
+    let unused: Vec<&str> = PART_KEYS.into_iter().filter(|key| !called.contains(key)).collect();
+
+    assert_eq!(unused, Vec::<&str>::new(), "no `t()` call for these keys");
+}
+
+#[test]
+fn the_part_check_finds_fixed_texts() {
+    let wrong = r#"
+        function PaginationPrevious({ text = "Previous" }) {}
+        toast.add({ title: 'Loading' });
+        <span className="sr-only">Toggle Sidebar</span>
+        <SheetTitle>
+            Sidebar
+        </SheetTitle>
+        <Button>{icon} Close</Button>
+    "#;
+    assert_eq!(fixed_part_texts("wrong.tsx", wrong).len(), 5);
+
+    let right = r#"
+        <span className="sr-only">{t('ui.close')}</span>
+        <DialogClose data-slot="dialog-close" />
+        export { Sidebar, SidebarTrigger, PaginationNext };
+    "#;
+    assert_eq!(fixed_part_texts("right.tsx", right), Vec::<String>::new());
 }
 
 #[test]
@@ -784,6 +882,33 @@ fn fixed_attributes(file: &str, source: &str) -> Vec<String> {
                 .map(move |value| format!("{file}: translate {attribute}=\"{value}\""))
                 .collect::<Vec<_>>()
         })
+        .collect()
+}
+
+/// The `.ts` and `.tsx` files under a folder of the project.
+fn typescript_files(folder: &str) -> impl Iterator<Item = PathBuf> {
+    files(&Path::new(ROOT).join(folder))
+        .into_iter()
+        .filter(|path| path.extension().is_some_and(|kind| kind == "ts" || kind == "tsx"))
+}
+
+/// Each text of a part that a source has as a whole string literal or as a whole JSX text.
+fn fixed_part_texts(file: &str, source: &str) -> Vec<String> {
+    PART_ENGLISH
+        .into_iter()
+        .filter(|text| {
+            source.match_indices(text).any(|(at, _)| {
+                let (before, after) = (&source[..at], &source[at + text.len()..]);
+                let literal = ['"', '\'', '`']
+                    .into_iter()
+                    .any(|quote| before.ends_with(quote) && after.starts_with(quote));
+                // JSX text stands between a tag or an expression and the next one.
+                let jsx_text = before.trim_end().ends_with(['>', '}']) && after.trim_start().starts_with(['<', '{']);
+
+                literal || jsx_text
+            })
+        })
+        .map(|text| format!("{file}: translate `{text}`"))
         .collect()
 }
 

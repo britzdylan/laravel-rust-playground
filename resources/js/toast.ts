@@ -1,17 +1,13 @@
 import { router } from '@inertiajs/react';
-import { useSyncExternalStore } from 'react';
 
+import { toast } from './components/ui/toast';
+
+// One message at a time: a new one takes the place of the old one.
+const ID = 'status';
 const DELAY = 100;
 const DURATION = 6000;
 
-let message: string | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
-const listeners = new Set<() => void>();
-
-function set(next: string | null): void {
-    message = next;
-    listeners.forEach((listener) => listener());
-}
 
 /** A response without a message leaves the toast on the screen until its time ends. */
 function show(status: unknown): void {
@@ -20,19 +16,11 @@ function show(status: unknown): void {
     }
 
     clearTimeout(timer);
-    set(null);
+    toast.close(ID);
 
     // The live region of the new page must exist before its text, or screen readers do not
     // announce the text.
-    timer = setTimeout(() => {
-        set(status);
-        timer = setTimeout(() => set(null), DURATION);
-    }, DELAY);
-}
-
-export function dismissToast(): void {
-    clearTimeout(timer);
-    set(null);
+    timer = setTimeout(() => toast.add({ id: ID, title: status, timeout: DURATION }), DELAY);
 }
 
 /**
@@ -50,18 +38,4 @@ export function watchStatus(): void {
     });
 
     router.on('success', (event) => show(event.detail.page.props.status));
-}
-
-function subscribe(listener: () => void): () => void {
-    listeners.add(listener);
-
-    return () => listeners.delete(listener);
-}
-
-export function useToast(): string | null {
-    return useSyncExternalStore(
-        subscribe,
-        () => message,
-        () => null,
-    );
 }

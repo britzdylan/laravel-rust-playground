@@ -1,8 +1,9 @@
-import { useId, type InputHTMLAttributes } from 'react';
+import { useId, type ComponentProps } from 'react';
 
-import Field, { CONTROL, errorId } from './Field';
+import { Field, FieldError, FieldLabel } from './ui/field';
+import { Input as Control } from './ui/input';
 
-interface Props extends InputHTMLAttributes<HTMLInputElement> {
+interface Props extends ComponentProps<'input'> {
     label: string;
     name: string;
     error?: string;
@@ -10,16 +11,13 @@ interface Props extends InputHTMLAttributes<HTMLInputElement> {
 
 export default function Input({ label, error, ...input }: Props) {
     const id = useId();
+    const errorId = error ? `${id}-error` : undefined;
 
     return (
-        <Field id={id} label={label} error={error}>
-            <input
-                id={id}
-                aria-invalid={error ? true : undefined}
-                aria-describedby={errorId(id, error)}
-                className={CONTROL}
-                {...input}
-            />
+        <Field data-invalid={error ? true : undefined}>
+            <FieldLabel htmlFor={id}>{label}</FieldLabel>
+            <Control id={id} aria-invalid={error ? true : undefined} aria-describedby={errorId} {...input} />
+            {error && <FieldError id={errorId}>{error}</FieldError>}
         </Field>
     );
 }

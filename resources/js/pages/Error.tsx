@@ -1,5 +1,6 @@
 import { Head, usePage } from '@inertiajs/react';
 
+import { Separator } from '../components/ui/separator';
 import { useTranslation } from '../lang';
 import type { SharedProps } from '../types';
 
@@ -39,9 +40,10 @@ export default function Error({ error }: Props) {
             {/* The framework's title for an error page is English. This one replaces it. */}
             <Head title={`${text} · ${name}`} />
 
-            <div className="flex min-h-screen items-center justify-center bg-surface px-6 text-ink">
-                <main className="flex items-center gap-4 text-muted">
-                    <span className="border-r border-line pr-4 text-lg font-medium text-ink">{error.status}</span>
+            <div className="flex min-h-screen items-center justify-center bg-background px-6 text-foreground">
+                <main className="flex items-center gap-4 text-muted-foreground">
+                    <span className="text-lg font-medium text-foreground">{error.status}</span>
+                    <Separator orientation="vertical" />
                     <p className="text-sm">{text}</p>
                 </main>
             </div>

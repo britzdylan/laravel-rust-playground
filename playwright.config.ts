@@ -20,6 +20,8 @@ export default defineConfig({
             APP_URL: url,
             APP_LOCALE: 'en',
             SERVER_PORT: port,
+            // The rate limits count in the cache. In memory, a run does not meet the count of the last one.
+            CACHE_STORE: 'memory',
             QUEUE_CONNECTION: 'database',
             MAIL_MAILER: 'smtp',
             MAIL_HOST: '127.0.0.1',

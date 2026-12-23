@@ -1,6 +1,16 @@
+import { useRef } from 'react';
+
 import { useTranslation } from '../lang';
-import Button from './Button';
-import Dialog from './Dialog';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from './ui/alert-dialog';
 
 interface Props {
     open: boolean;
@@ -14,25 +24,37 @@ interface Props {
 }
 
 export default function ConfirmDialog({
+    open,
+    onClose,
     onConfirm,
+    title,
+    description,
     confirmLabel,
     destructive = false,
     processing = false,
-    ...dialog
 }: Props) {
     const { t } = useTranslation();
+    const cancel = useRef<HTMLButtonElement>(null);
 
     return (
-        <Dialog {...dialog}>
-            <div className="flex justify-end gap-2">
-                {/* Cancel takes the focus, so that Enter alone does not confirm. */}
-                <Button variant="secondary" data-autofocus onClick={dialog.onClose}>
-                    {t('ui.cancel')}
-                </Button>
-                <Button variant={destructive ? 'danger' : 'primary'} processing={processing} onClick={onConfirm}>
-                    {confirmLabel}
-                </Button>
-            </div>
-        </Dialog>
+        <AlertDialog open={open} onOpenChange={(next) => !next && onClose()}>
+            {/* Cancel takes the focus, so that Enter alone does not confirm. */}
+            <AlertDialogContent initialFocus={cancel}>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>{title}</AlertDialogTitle>
+                    <AlertDialogDescription>{description}</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel ref={cancel}>{t('ui.cancel')}</AlertDialogCancel>
+                    <AlertDialogAction
+                        variant={destructive ? 'destructive' : 'default'}
+                        disabled={processing}
+                        onClick={onConfirm}
+                    >
+                        {confirmLabel}
+                    </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
     );
 }

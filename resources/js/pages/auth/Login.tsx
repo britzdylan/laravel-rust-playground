@@ -1,8 +1,8 @@
 import { Form, Link } from '@inertiajs/react';
 
-import Button from '../../components/Button';
 import Checkbox from '../../components/Checkbox';
 import Input from '../../components/Input';
+import { Button } from '../../components/ui/button';
 import { useTranslation } from '../../lang';
 import AuthLayout from '../../layouts/AuthLayout';
 
@@ -39,16 +39,16 @@ export default function Login() {
                             </Link>
                         </div>
 
-                        <Button type="submit" processing={processing}>
+                        <Button type="submit" disabled={processing}>
                             {t('auth.login.submit')}
                         </Button>
                     </>
                 )}
             </Form>
 
-            <p className="text-sm text-muted">
+            <p className="text-sm text-muted-foreground">
                 {t('auth.login.no_account')}{' '}
-                <Link href="/register" className="font-medium text-ink underline underline-offset-4">
+                <Link href="/register" className="font-medium text-foreground underline underline-offset-4">
                     {t('auth.login.sign_up')}
                 </Link>
             </p>

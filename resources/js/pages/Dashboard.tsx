@@ -11,7 +11,9 @@ export default function Dashboard() {
     return (
         <AppLayout title={t('dashboard.title')}>
             <h2 className="text-2xl font-semibold">{t('dashboard.greeting', { name: auth.user?.first_name ?? '' })}</h2>
-            <p className="text-sm text-muted">{t('dashboard.signed_in_as', { email: auth.user?.email ?? '' })}</p>
+            <p className="text-sm text-muted-foreground">
+                {t('dashboard.signed_in_as', { email: auth.user?.email ?? '' })}
+            </p>
         </AppLayout>
     );
 }
