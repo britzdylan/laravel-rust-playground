@@ -23,21 +23,23 @@ export default function Welcome({ laravelVersion }: Props) {
                     <div className="relative z-10 flex-1 rounded-br-lg rounded-bl-lg bg-white p-6 pb-6 text-[13px] leading-[20px] shadow-[inset_0px_0px_0px_1px_rgba(26,26,0,0.16)] lg:rounded-tl-lg lg:rounded-br-none lg:px-20 lg:pt-14 lg:pb-10 dark:bg-[#161615] dark:text-[#EDEDEC] dark:shadow-[inset_0px_0px_0px_1px_#fffaed2d]">
                         <p className="mb-6 text-lg font-semibold text-zinc-900 dark:text-[#EDEDEC]">{name}</p>
 
-                        <h1 className="mb-1 font-medium">{t('welcome.heading')}</h1>
-                        <p className="mb-2 text-[#706f6c] dark:text-[#A1A09A]">{t('welcome.intro')}</p>
+                        <h1 className="mb-1 font-medium">{t("Let's get started")}</h1>
+                        <p className="mb-2 text-[#706f6c] dark:text-[#A1A09A]">
+                            {t('With so many options available to you, we suggest you start with the following:')}
+                        </p>
 
                         <ul className="mb-4 flex flex-col lg:mb-6">
                             <li className="relative flex items-center gap-4 py-2 before:absolute before:top-1/2 before:bottom-0 before:left-[0.4rem] before:border-l before:border-[#e3e3e0] dark:before:border-[#3E3E3A]">
                                 <TimelineDot />
                                 <span>
-                                    <Sentence text={t('welcome.read', { link: LINK })}>
+                                    <Sentence text={t('Read the :link', { link: LINK })}>
                                         <a
                                             href="https://laravel.com/rust/docs"
                                             target="_blank"
                                             rel="noreferrer"
                                             className="inline-flex items-center space-x-1 font-medium text-zinc-900 underline underline-offset-4 hover:text-black dark:text-[#EDEDEC] dark:hover:text-white"
                                         >
-                                            <span>{t('welcome.documentation')}</span>
+                                            <span>{t('Documentation')}</span>
                                             <ArrowIcon />
                                         </a>
                                     </Sentence>
@@ -46,7 +48,7 @@ export default function Welcome({ laravelVersion }: Props) {
                             <li className="relative flex items-center gap-4 py-2 before:absolute before:top-0 before:bottom-1/2 before:left-[0.4rem] before:border-l before:border-[#e3e3e0] dark:before:border-[#3E3E3A]">
                                 <TimelineDot />
                                 <span>
-                                    <Sentence text={t('welcome.explore', { link: LINK })}>
+                                    <Sentence text={t('Explore :link', { link: LINK })}>
                                         <a
                                             href="https://laravel.com/rust"
                                             target="_blank"
@@ -69,7 +71,7 @@ export default function Welcome({ laravelVersion }: Props) {
                                     rel="noreferrer"
                                     className="inline-block rounded-sm border border-black bg-[#1b1b18] px-5 py-1.5 text-sm leading-normal text-white hover:border-black hover:bg-black dark:border-[#eeeeec] dark:bg-[#eeeeec] dark:text-[#1C1C1A] dark:hover:border-white dark:hover:bg-white"
                                 >
-                                    {t('welcome.deploy')}
+                                    {t('Deploy now')}
                                 </a>
                             </li>
                         </ul>

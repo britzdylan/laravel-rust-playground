@@ -14,12 +14,12 @@ export default function SettingsLayout({ title, description, children }: Props) 
     const { url } = usePage();
     const { t } = useTranslation();
     // Each settings page adds one entry.
-    const pages = [{ href: '/settings/appearance', label: t('settings.appearance.title') }];
+    const pages = [{ href: '/settings/appearance', label: t('Appearance') }];
 
     return (
-        <AppLayout title={t('layout.settings')}>
+        <AppLayout title={t('Settings')}>
             <div className="flex flex-col gap-6 md:flex-row md:gap-10">
-                <nav aria-label={t('settings.navigation')} className="md:w-44 md:shrink-0">
+                <nav aria-label={t('Settings')} className="md:w-44 md:shrink-0">
                     <ul className="flex gap-1 overflow-x-auto text-sm md:flex-col">
                         {pages.map((page) => (
                             <li key={page.href}>

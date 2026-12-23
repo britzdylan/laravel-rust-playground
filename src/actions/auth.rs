@@ -3,7 +3,6 @@ use laravel::auth::{Auth, EmailVerification, MustVerifyEmail, Passwords};
 use laravel::mail;
 use laravel::model::create;
 use laravel::prelude::*;
-use laravel_rust_localization::in_locale_of;
 
 use crate::http::handlers::password_resets;
 use crate::http::handlers::registrations::Registration;
@@ -38,8 +37,7 @@ pub async fn register(
     Ok(user)
 }
 
-// The framework's `send_link` and `send_reset_link` queue English emails, so the application sends
-// its own, in the language of the user who receives them.
+// The application sends its own emails, with its own layout, instead of the framework's.
 
 pub async fn send_verification_link(verification: &EmailVerification<User>, user: &User) -> laravel::Result<()> {
     if user.has_verified_email() {
@@ -54,7 +52,7 @@ pub async fn send_verification_link(verification: &EmailVerification<User>, user
 async fn queue_verification_link(verification: &EmailVerification<User>, user: &User) -> laravel::Result<()> {
     let url = verification.url(user)?;
 
-    in_locale_of(user, async { mail::to(user).queue(VerifyYourEmail::new(url)).await }).await
+    mail::to(user).queue(VerifyYourEmail::new(url)).await
 }
 
 pub async fn send_reset_link(passwords: &Passwords<User>, email: &str) -> laravel::Result<()> {
@@ -65,10 +63,7 @@ pub async fn send_reset_link(passwords: &Passwords<User>, email: &str) -> larave
         .send_reset_link_with(email, async |user, token| {
             let url = route!(password_resets::create, token = &token, email = email)?;
 
-            in_locale_of(&user, async {
-                mail::to(&user).queue(ResetYourPassword::new(url, token)).await
-            })
-            .await
+            mail::to(&user).queue(ResetYourPassword::new(url, token)).await
         })
         .await
 }

@@ -15,7 +15,7 @@ The tests in `e2e/` cover all user stories, with the good cases and the bad case
 
 ## Rules
 
-- Take each text from `resources/lang/en.json`, not from the test.
+- Find each text by its English wording, the same as in the code. The browser asks for English.
 - Use a new email address in each run (`e2e-${randomUUID()}@example.com`). The tests share one database.
 - Find elements by role and label, not by CSS class.
 - After a link to another page, wait for the heading of that page before you fill a field. Two pages can have a field with the same label.

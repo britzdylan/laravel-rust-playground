@@ -12,17 +12,22 @@ export default function VerifyEmail({ email }: Props) {
     const { t } = useTranslation();
 
     return (
-        <AuthLayout title={t('auth.verify_email.title')} description={t('auth.verify_email.description', { email })}>
+        <AuthLayout
+            title={t('Check your inbox')}
+            description={t('We sent a verification link to :email. Open it to finish setting up your account.', {
+                email,
+            })}
+        >
             <Form action="/verify-email" method="post" className="flex flex-col">
                 {({ processing }) => (
                     <Button type="submit" processing={processing}>
-                        {t('auth.verify_email.resend')}
+                        {t('Resend verification email')}
                     </Button>
                 )}
             </Form>
 
             <Link href="/logout" method="post" as="button" className="text-left text-sm underline underline-offset-4">
-                {t('auth.logout')}
+                {t('Log out')}
             </Link>
         </AuthLayout>
     );

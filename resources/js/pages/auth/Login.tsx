@@ -10,12 +10,12 @@ export default function Login() {
     const { t } = useTranslation();
 
     return (
-        <AuthLayout title={t('auth.login.title')} description={t('auth.login.description')}>
+        <AuthLayout title={t('Log in')} description={t('Welcome back. Enter your email and password.')}>
             <Form action="/login" method="post" resetOnError={['password']} className="flex flex-col gap-4">
                 {({ errors, processing }) => (
                     <>
                         <Input
-                            label={t('auth.fields.email')}
+                            label={t('Email')}
                             name="email"
                             type="email"
                             autoComplete="username"
@@ -24,7 +24,7 @@ export default function Login() {
                             error={errors.email}
                         />
                         <Input
-                            label={t('auth.fields.password')}
+                            label={t('Password')}
                             name="password"
                             type="password"
                             autoComplete="current-password"
@@ -33,23 +33,23 @@ export default function Login() {
                         />
 
                         <div className="flex items-center justify-between text-sm">
-                            <Checkbox label={t('auth.login.remember')} name="remember" value="true" />
+                            <Checkbox label={t('Remember me')} name="remember" value="true" />
                             <Link href="/forgot-password" className="underline underline-offset-4">
-                                {t('auth.login.forgot_password')}
+                                {t('Forgot password?')}
                             </Link>
                         </div>
 
                         <Button type="submit" processing={processing}>
-                            {t('auth.login.submit')}
+                            {t('Log in')}
                         </Button>
                     </>
                 )}
             </Form>
 
             <p className="text-sm text-muted">
-                {t('auth.login.no_account')}{' '}
+                {t('No account yet?')}{' '}
                 <Link href="/register" className="font-medium text-ink underline underline-offset-4">
-                    {t('auth.login.sign_up')}
+                    {t('Sign up')}
                 </Link>
             </p>
         </AuthLayout>

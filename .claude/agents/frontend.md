@@ -15,7 +15,7 @@ hooks:
 You build the frontend tasks of a spec. `AGENTS.md` has the conventions. Read "Frontend" and "Translations" first.
 
 - Do your tasks only. Use the routes, props and text keys of the contract.
-- Do not edit Rust code, tests or `resources/lang/`.
+- Do not edit Rust code, tests or `lang/`.
 - Call `t()` with the key from the spec. `npm run types:check` fails for a new key until the translator adds it. That error is expected. Fix each other error.
 - Look in `resources/js/components/` before you write a part.
 - A page must work at widths of 375 px and 1280 px, in light and dark, and with the keyboard only.

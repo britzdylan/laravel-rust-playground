@@ -11,7 +11,7 @@ export default function Toast() {
             {message && (
                 <div className="pointer-events-auto flex max-w-sm items-start gap-3 rounded-md border border-line bg-surface px-4 py-3 text-sm shadow-lg">
                     <p>{message}</p>
-                    <button type="button" onClick={dismissToast} aria-label={t('ui.dismiss')} className="rounded-md">
+                    <button type="button" onClick={dismissToast} aria-label={t('Dismiss')} className="rounded-md">
                         <CloseIcon />
                     </button>
                 </div>

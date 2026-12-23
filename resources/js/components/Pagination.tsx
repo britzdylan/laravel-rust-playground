@@ -34,14 +34,12 @@ export default function Pagination({ current_page, last_page, prev_page_url, nex
     const page = number(current_page);
 
     return (
-        <nav aria-label={t('ui.pagination.label')} className="flex items-center justify-between gap-3 text-sm">
-            <PageLink href={prev_page_url}>{t('ui.pagination.previous')}</PageLink>
+        <nav aria-label={t('Pagination')} className="flex items-center justify-between gap-3 text-sm">
+            <PageLink href={prev_page_url}>{t('Previous')}</PageLink>
             <span className="text-muted">
-                {last_page
-                    ? t('ui.pagination.page_of', { page, pages: number(last_page) })
-                    : t('ui.pagination.page', { page })}
+                {last_page ? t('Page :page of :pages', { page, pages: number(last_page) }) : t('Page :page', { page })}
             </span>
-            <PageLink href={next_page_url}>{t('ui.pagination.next')}</PageLink>
+            <PageLink href={next_page_url}>{t('Next')}</PageLink>
         </nav>
     );
 }

@@ -9,7 +9,7 @@ export default function Register() {
     const { t } = useTranslation();
 
     return (
-        <AuthLayout title={t('auth.register.title')} description={t('auth.register.description')}>
+        <AuthLayout title={t('Create an account')} description={t("We'll email you a link to verify your address.")}>
             <Form
                 action="/register"
                 method="post"
@@ -20,7 +20,7 @@ export default function Register() {
                     <>
                         <div className="grid grid-cols-2 gap-3">
                             <Input
-                                label={t('auth.fields.first_name')}
+                                label={t('First name')}
                                 name="first_name"
                                 autoComplete="given-name"
                                 required
@@ -28,7 +28,7 @@ export default function Register() {
                                 error={errors.first_name}
                             />
                             <Input
-                                label={t('auth.fields.last_name')}
+                                label={t('Last name')}
                                 name="last_name"
                                 autoComplete="family-name"
                                 required
@@ -36,7 +36,7 @@ export default function Register() {
                             />
                         </div>
                         <Input
-                            label={t('auth.fields.email')}
+                            label={t('Email')}
                             name="email"
                             type="email"
                             autoComplete="username"
@@ -44,7 +44,7 @@ export default function Register() {
                             error={errors.email}
                         />
                         <Input
-                            label={t('auth.fields.password')}
+                            label={t('Password')}
                             name="password"
                             type="password"
                             autoComplete="new-password"
@@ -52,26 +52,28 @@ export default function Register() {
                             error={errors.password}
                         />
                         <Input
-                            label={t('auth.fields.password_confirmation')}
+                            label={t('Confirm password')}
                             name="password_confirmation"
                             type="password"
                             autoComplete="new-password"
                             required
                             error={errors.password_confirmation}
                         />
-                        <p className="text-xs text-muted">{t('auth.register.password_hint')}</p>
+                        <p className="text-xs text-muted">
+                            {t('At least 8 characters, with upper and lowercase letters and a number.')}
+                        </p>
 
                         <Button type="submit" processing={processing}>
-                            {t('auth.register.submit')}
+                            {t('Create account')}
                         </Button>
                     </>
                 )}
             </Form>
 
             <p className="text-sm text-muted">
-                {t('auth.register.have_account')}{' '}
+                {t('Already have an account?')}{' '}
                 <Link href="/login" className="font-medium text-ink underline underline-offset-4">
-                    {t('auth.register.log_in')}
+                    {t('Log in')}
                 </Link>
             </p>
         </AuthLayout>

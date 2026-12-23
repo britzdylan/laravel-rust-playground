@@ -2,8 +2,8 @@
 {% import "laravel::mail.components" as mail %}
 
 {% block content %}
-    <h1>{{ heading }}</h1>
-    <p>{{ body }}</p>
+    <h1>{{ __("Welcome, :name", name=first_name) }}</h1>
+    <p>{{ __("Your email address is verified and your account is ready to use.") }}</p>
 
-    {{ mail.button(action, dashboard_url) }}
+    {{ mail.button(__("Go to your dashboard"), dashboard_url) }}
 {% endblock %}

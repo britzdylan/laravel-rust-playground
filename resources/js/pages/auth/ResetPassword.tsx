@@ -17,18 +17,18 @@ export default function ResetPassword({ token, email, valid }: Props) {
     if (!valid) {
         return (
             <AuthLayout
-                title={t('auth.reset_password.expired_title')}
-                description={t('auth.reset_password.expired_description')}
+                title={t('This link has expired')}
+                description={t('Reset links work once and expire after an hour. Request a new one to continue.')}
             >
                 <Link href="/forgot-password" className="text-sm underline underline-offset-4">
-                    {t('auth.reset_password.request_new')}
+                    {t('Request a new link')}
                 </Link>
             </AuthLayout>
         );
     }
 
     return (
-        <AuthLayout title={t('auth.reset_password.title')} description={t('auth.reset_password.description')}>
+        <AuthLayout title={t('Choose a new password')} description={t("You'll be signed out on every device.")}>
             <Form
                 action="/reset-password"
                 method="post"
@@ -39,7 +39,7 @@ export default function ResetPassword({ token, email, valid }: Props) {
                     <>
                         <input type="hidden" name="token" value={token} />
                         <Input
-                            label={t('auth.fields.email')}
+                            label={t('Email')}
                             name="email"
                             type="email"
                             autoComplete="username"
@@ -48,7 +48,7 @@ export default function ResetPassword({ token, email, valid }: Props) {
                             error={errors.email}
                         />
                         <Input
-                            label={t('auth.fields.new_password')}
+                            label={t('New password')}
                             name="password"
                             type="password"
                             autoComplete="new-password"
@@ -57,7 +57,7 @@ export default function ResetPassword({ token, email, valid }: Props) {
                             error={errors.password}
                         />
                         <Input
-                            label={t('auth.fields.password_confirmation')}
+                            label={t('Confirm password')}
                             name="password_confirmation"
                             type="password"
                             autoComplete="new-password"
@@ -66,7 +66,7 @@ export default function ResetPassword({ token, email, valid }: Props) {
                         />
 
                         <Button type="submit" processing={processing}>
-                            {t('auth.reset_password.submit')}
+                            {t('Reset password')}
                         </Button>
                     </>
                 )}

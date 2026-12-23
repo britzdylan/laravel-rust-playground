@@ -29,7 +29,15 @@ impl User {
 
 impl From<&User> for Address {
     fn from(user: &User) -> Self {
-        Address::new(&user.email).with_name(user.full_name())
+        // Without it, an email follows the language of the request that sends it.
+        let locale = user
+            .locale
+            .clone()
+            .unwrap_or_else(|| laravel::config().app.locale.clone());
+
+        Address::new(&user.email)
+            .with_name(user.full_name())
+            .with_locale(locale)
     }
 }
 

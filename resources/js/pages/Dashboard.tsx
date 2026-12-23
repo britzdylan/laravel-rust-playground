@@ -9,9 +9,9 @@ export default function Dashboard() {
     const { t } = useTranslation();
 
     return (
-        <AppLayout title={t('dashboard.title')}>
-            <h2 className="text-2xl font-semibold">{t('dashboard.greeting', { name: auth.user?.first_name ?? '' })}</h2>
-            <p className="text-sm text-muted">{t('dashboard.signed_in_as', { email: auth.user?.email ?? '' })}</p>
+        <AppLayout title={t('Dashboard')}>
+            <h2 className="text-2xl font-semibold">{t('Hello, :name', { name: auth.user?.first_name ?? '' })}</h2>
+            <p className="text-sm text-muted">{t("You're signed in as :email.", { email: auth.user?.email ?? '' })}</p>
         </AppLayout>
     );
 }

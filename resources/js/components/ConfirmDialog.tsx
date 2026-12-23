@@ -27,7 +27,7 @@ export default function ConfirmDialog({
             <div className="flex justify-end gap-2">
                 {/* Cancel takes the focus, so that Enter alone does not confirm. */}
                 <Button variant="secondary" data-autofocus onClick={dialog.onClose}>
-                    {t('ui.cancel')}
+                    {t('Cancel')}
                 </Button>
                 <Button variant={destructive ? 'danger' : 'primary'} processing={processing} onClick={onConfirm}>
                     {confirmLabel}

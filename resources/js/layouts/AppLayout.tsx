@@ -12,12 +12,12 @@ function Navigation() {
     const { url } = usePage();
     const { t } = useTranslation();
     const links = [
-        { href: '/dashboard', label: t('dashboard.title') },
-        { href: '/settings', label: t('layout.settings') },
+        { href: '/dashboard', label: t('Dashboard') },
+        { href: '/settings', label: t('Settings') },
     ];
 
     return (
-        <nav aria-label={t('layout.main_navigation')}>
+        <nav aria-label={t('Main')}>
             <ul className="flex flex-col gap-1 text-sm">
                 {links.map((link) => (
                     <li key={link.href}>
@@ -53,12 +53,7 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
             <div className="flex h-full flex-col gap-4 p-4">
                 <div className="flex items-center justify-between gap-2">
                     <span className="truncate px-3 font-semibold">{name}</span>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        aria-label={t('layout.close_menu')}
-                        className="rounded-md p-1"
-                    >
+                    <button type="button" onClick={onClose} aria-label={t('Close menu')} className="rounded-md p-1">
                         <CloseIcon />
                     </button>
                 </div>
@@ -85,7 +80,7 @@ export default function AppLayout({ title, children }: Props) {
                 href="#content"
                 className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-20 focus:rounded-md focus:bg-ink focus:px-3 focus:py-2 focus:text-page"
             >
-                {t('layout.skip_to_content')}
+                {t('Skip to content')}
             </a>
 
             <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col gap-4 border-r border-line bg-surface p-4 md:flex">
@@ -98,7 +93,7 @@ export default function AppLayout({ title, children }: Props) {
                 <button
                     type="button"
                     onClick={() => setMenuOpen(true)}
-                    aria-label={t('layout.open_menu')}
+                    aria-label={t('Open menu')}
                     className="-ml-1 rounded-md p-1 md:hidden"
                 >
                     <MenuIcon />

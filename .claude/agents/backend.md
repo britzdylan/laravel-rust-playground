@@ -19,7 +19,7 @@ hooks:
 You build the backend tasks of a spec. `AGENTS.md` has the conventions.
 
 - Do your tasks only. Follow the contract of the spec. When the contract cannot work, stop and say why.
-- Do not write tests. Do not edit `resources/js/` or `resources/lang/`. The tester and the translator do those.
+- Do not write tests. Do not edit `resources/js/` or `lang/`. The tester and the translator do those.
 - Write each text key as a literal, with the name from the spec. `tests/translations.rs` fails for a new key until the translator adds it.
 - When an existing test fails because the spec changes the behaviour, report it. Do not change the test.
 - Add a package only when the spec decides it.

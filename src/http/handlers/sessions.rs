@@ -2,8 +2,8 @@ use laravel::auth::Auth;
 use laravel::hash::Password;
 use laravel::head::{self, Head};
 use laravel::inertia::{self, Inertia, Page, props};
+use laravel::lang;
 use laravel::prelude::*;
-use laravel_rust_localization::trans;
 
 use crate::http::handlers::dashboard;
 use crate::http::limits;
@@ -23,7 +23,7 @@ pub struct Login {
 
 #[laravel::auth::page(login)]
 pub async fn create() -> Page {
-    head::merge(Head::new().title(trans("auth.login.title")));
+    head::merge(Head::new().title(lang::get!("Log in")));
 
     inertia::render("auth/Login", props! {})
 }

@@ -5,14 +5,14 @@ export default function ThemeSwitch() {
     const { t } = useTranslation();
     const theme = useTheme();
     const options: [Theme, string][] = [
-        ['light', t('settings.appearance.light')],
-        ['dark', t('settings.appearance.dark')],
-        ['system', t('settings.appearance.system')],
+        ['light', t('Light')],
+        ['dark', t('Dark')],
+        ['system', t('System')],
     ];
 
     return (
         <fieldset className="text-sm">
-            <legend className="mb-1.5 font-medium">{t('settings.appearance.theme')}</legend>
+            <legend className="mb-1.5 font-medium">{t('Theme')}</legend>
             <div className="inline-flex rounded-md border border-line bg-surface p-1">
                 {options.map(([value, label]) => (
                     <label

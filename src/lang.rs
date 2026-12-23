@@ -1,45 +1,131 @@
-//! What `laravel-rust-localization` leaves to the application: the user's language, and formats.
-//! Text comes from the package's `trans`, `trans_with` and `trans_choice`.
+//! Languages beyond the framework's `laravel::lang`: what pages get, and formats.
 
 use icu_datetime::input::Date;
 use icu_datetime::{DateTimeFormatter, fieldsets};
 use icu_decimal::DecimalFormatter;
 use icu_decimal::input::Decimal;
 use icu_locale_core::Locale as IcuLocale;
-use laravel::axum::http::HeaderMap;
-use laravel::axum::http::header::ACCEPT_LANGUAGE;
+use laravel::lang;
 use laravel::time::{Timestamp, tz};
-use laravel_rust_localization::{Locale, PrefersLocale, Scope, negotiate, trans_with};
+use serde_json::{Map, Value};
 
-use crate::models::User;
+use crate::http::codes;
 
-/// The field errors that the framework writes and that are not validation rules, as
-/// `(rule name, English text)`. The package finds them by this text, and translates them with
-/// `validation.<rule name>`.
-pub const FRAMEWORK_ERRORS: [(&str, &str); 4] = [
-    ("credentials", "These credentials do not match our records."),
-    (
-        "login_throttled",
-        "Too many login attempts. Please try again in :seconds seconds.",
-    ),
-    (
-        "login_throttled_second",
-        "Too many login attempts. Please try again in :seconds second.",
-    ),
-    ("reset_token", "This password reset token is invalid."),
+/// The English text of each text that a page shows with `t`. Pages get these in the language of the
+/// request. The rest, such as validation and email texts, stays on the server.
+pub const PAGE_TEXTS: &[&str] = &[
+    "Account menu",
+    "Already have an account?",
+    "Appearance",
+    "At least 8 characters, with upper and lowercase letters and a number.",
+    "Back to log in",
+    "Cancel",
+    "Check your inbox",
+    "Choose a new password",
+    "Choose the theme for this browser.",
+    "Close",
+    "Close menu",
+    "Confirm password",
+    "Create account",
+    "Create an account",
+    "Dark",
+    "Dashboard",
+    "Deploy now",
+    "Dismiss",
+    "Documentation",
+    "Email",
+    "Enter your email and we'll send you a reset link.",
+    "Explore :link",
+    "First name",
+    "Forbidden",
+    "Forgot password?",
+    "Forgot your password?",
+    "Hello, :name",
+    "Last name",
+    "Let's get started",
+    "Light",
+    "Log in",
+    "Log out",
+    "Main",
+    "New password",
+    "Next",
+    "No account yet?",
+    "Not Found",
+    "Open menu",
+    "Page :page",
+    "Page :page of :pages",
+    "Page Expired",
+    "Pagination",
+    "Password",
+    "Previous",
+    "Read the :link",
+    "Remember me",
+    "Request a new link",
+    "Resend verification email",
+    "Reset links work once and expire after an hour. Request a new one to continue.",
+    "Reset password",
+    "Send reset link",
+    "Server Error",
+    "Service Unavailable",
+    "Settings",
+    "Sign up",
+    "Skip to content",
+    "Something went wrong.",
+    "System",
+    "Theme",
+    "This link has expired",
+    "Too Many Requests",
+    "Try again",
+    "We could not load this.",
+    "We sent a verification link to :email. Open it to finish setting up your account.",
+    "We'll email you a link to verify your address.",
+    "Welcome back. Enter your email and password.",
+    "With so many options available to you, we suggest you start with the following:",
+    "You'll be signed out on every device.",
+    "You're signed in as :email.",
 ];
 
-impl PrefersLocale for User {
-    fn preferred_locale(&self) -> Option<Locale> {
-        self.locale.as_deref()?.parse().ok()
-    }
+/// The translations of `PAGE_TEXTS` in the language of the request, by their English text. A page
+/// shows a text without one as written, so English pages do not get each text twice.
+pub fn page_texts() -> Map<String, Value> {
+    PAGE_TEXTS
+        .iter()
+        .map(|&text| (text, lang::get!(text)))
+        .filter(|(text, translation)| text != translation)
+        .map(|(text, translation)| (text.to_owned(), Value::from(translation)))
+        .collect()
 }
 
-/// The language the browser asks for, if the application has it.
-pub fn browser_language(headers: &HeaderMap) -> Option<String> {
-    let header = headers.get(ACCEPT_LANGUAGE)?.to_str().ok()?;
+/// The text of each API `message` code in the language of the request, by the code.
+pub fn code_texts() -> Map<String, Value> {
+    codes::ALL
+        .iter()
+        .map(|code| (code.name().to_owned(), Value::from(lang::get!(code.text()))))
+        .collect()
+}
 
-    Some(negotiate(header, Scope::current()?.supported()?)?.tag())
+/// Whether the application has the language: the default one, or one with a file in `lang/`.
+pub fn is_supported(locale: &str) -> bool {
+    let app = &laravel::config().app;
+
+    locale == app.locale || app.base_path.join("lang").join(format!("{locale}.json")).is_file()
+}
+
+/// The language to keep on a new account: the one of the request, unless it is the default one,
+/// so that a person who did not choose a language keeps getting the one that their browser asks for.
+pub fn account_locale() -> Option<String> {
+    Some(lang::locale()).filter(|locale| *locale != laravel::config().app.locale)
+}
+
+/// The direction that the language is written in.
+pub fn direction() -> &'static str {
+    let locale = lang::locale();
+    let language = locale.split(['_', '-']).next().unwrap_or_default();
+
+    match language {
+        "ar" | "arc" | "ckb" | "dv" | "fa" | "he" | "ks" | "ps" | "sd" | "ug" | "ur" | "yi" => "rtl",
+        _ => "ltr",
+    }
 }
 
 pub fn number(value: impl Into<Decimal>) -> String {
@@ -68,17 +154,11 @@ pub fn money(minor_units: i64, currency: &str) -> String {
     amount.multiply_pow10(-digits);
     amount.pad_end(-digits);
 
-    trans_with(
-        "format.money",
-        [("amount", number(amount)), ("currency", currency.to_owned())],
-    )
+    lang::get!(":currency :amount", currency = currency, amount = number(amount))
 }
 
 fn icu_locale() -> IcuLocale {
-    laravel_rust_localization::locale()
-        .tag()
-        .parse()
-        .unwrap_or(IcuLocale::UNKNOWN)
+    lang::locale().replace('_', "-").parse().unwrap_or(IcuLocale::UNKNOWN)
 }
 
 /// The decimal places of a currency in ISO 4217, which payment providers use for amounts.

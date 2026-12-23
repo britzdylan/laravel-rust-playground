@@ -23,7 +23,7 @@ const AREAS = {
         /^public\//,
         /^(package\.json|package-lock\.json|vite\.config\.ts|tsconfig\.json|components\.json)$/,
     ],
-    translator: [/^resources\/lang\//],
+    translator: [/^lang\//],
     tester: [/^(tests|e2e)\//, /^packages\/[^/]+\/tests\//, /^playwright\.config\.ts$/],
 };
 

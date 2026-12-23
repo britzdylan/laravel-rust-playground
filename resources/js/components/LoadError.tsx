@@ -6,9 +6,9 @@ export default function LoadError({ onRetry }: { onRetry: () => void }) {
 
     return (
         <div role="alert" className="flex flex-col items-center gap-3 rounded-lg border border-line px-6 py-10">
-            <p className="text-sm">{t('ui.load_error.message')}</p>
+            <p className="text-sm">{t('We could not load this.')}</p>
             <Button variant="secondary" onClick={onRetry}>
-                {t('ui.load_error.retry')}
+                {t('Try again')}
             </Button>
         </div>
     );

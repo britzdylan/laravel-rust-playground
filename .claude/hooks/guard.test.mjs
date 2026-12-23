@@ -29,7 +29,7 @@ test('each agent edits only its own files', () => {
         'Cargo.toml': 'backend',
         'resources/js/pages/Dashboard.tsx': 'frontend',
         'package.json': 'frontend',
-        'resources/lang/en.json': 'translator',
+        'lang/de.json': 'translator',
         'tests/unit/main.rs': 'tester',
         'e2e/auth.spec.ts': 'tester',
         'docs/specs/11-profile.md': 'story-planner',

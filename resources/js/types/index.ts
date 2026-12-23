@@ -9,10 +9,8 @@ export interface User {
     updated_at: string;
 }
 
-/** A dotted key such as `auth.login.title` is a path through these objects. */
-export interface Translations {
-    [key: string]: string | Translations;
-}
+/** English text, with its translation in the language of the request. */
+export type Translations = Record<string, string>;
 
 export interface SharedProps {
     name: string;
@@ -21,5 +19,7 @@ export interface SharedProps {
     locale: string;
     dir: 'ltr' | 'rtl';
     translations: Translations;
+    /** The text of each API `message` code. */
+    codes: Translations;
     [key: string]: unknown;
 }

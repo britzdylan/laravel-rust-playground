@@ -24,7 +24,7 @@ export default function UserMenu() {
                 popoverTarget={id}
                 className="flex items-center gap-2 rounded-full p-0.5 text-sm sm:pr-3"
             >
-                <span className="sr-only">{t('layout.account_menu')}</span>
+                <span className="sr-only">{t('Account menu')}</span>
                 <span
                     aria-hidden
                     className="grid size-8 place-items-center rounded-full bg-ink text-xs font-medium text-page uppercase"
@@ -48,10 +48,10 @@ export default function UserMenu() {
                     <p className="truncate text-muted">{email}</p>
                 </div>
                 <Link href="/settings" className={ITEM}>
-                    {t('layout.settings')}
+                    {t('Settings')}
                 </Link>
                 <Link href="/logout" method="post" as="button" className={ITEM}>
-                    {t('auth.logout')}
+                    {t('Log out')}
                 </Link>
             </div>
         </>

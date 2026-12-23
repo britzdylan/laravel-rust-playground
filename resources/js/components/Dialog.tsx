@@ -31,7 +31,7 @@ export default function Dialog({ open, onClose, title, description, children }: 
                     <h2 id={titleId} className="text-lg font-semibold">
                         {title}
                     </h2>
-                    <button type="button" onClick={onClose} aria-label={t('ui.close')} className="rounded-md p-1">
+                    <button type="button" onClick={onClose} aria-label={t('Close')} className="rounded-md p-1">
                         <CloseIcon />
                     </button>
                 </div>

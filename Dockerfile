@@ -22,6 +22,7 @@ RUN apt-get update \
 
 COPY Cargo.toml Cargo.lock build.rs ./
 COPY packages ./packages
+COPY patches ./patches
 COPY database ./database
 COPY resources/views ./resources/views
 COPY src ./src
@@ -43,7 +44,7 @@ RUN apt-get update \
 COPY --from=binary /usr/local/bin/app /usr/local/bin/app
 COPY --from=assets /app/public ./public
 COPY resources/views ./resources/views
-COPY resources/lang ./resources/lang
+COPY lang ./lang
 RUN mkdir -p storage/app/public storage/app/private storage/logs && chown -R app:app storage
 
 USER app
