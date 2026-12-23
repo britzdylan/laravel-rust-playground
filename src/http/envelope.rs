@@ -93,10 +93,11 @@ pub fn fail(status: u16, code: Code) -> laravel::Error {
     laravel::Error::new(status, Failure(code))
 }
 
-/// Renders every error on an API route as `{ "success": false, "message": "E_…", "status": … }`,
-/// adding `errors` for invalid input. Register it with `errors.respond` in `src/app.rs`.
+/// Renders every error on an API route, and on `/ready`, as
+/// `{ "success": false, "message": "E_…", "status": … }`, adding `errors` for invalid input.
+/// Register it with `errors.respond` in `src/app.rs`.
 pub fn render_error(response: Response, error: &laravel::Error, request: &Request) -> Response {
-    if !is_api(request.path()) {
+    if !answers_json(request.path()) {
         return response;
     }
 
@@ -130,8 +131,8 @@ fn translated(errors: &InvalidInput) -> Value {
     json!(translated.as_ref().unwrap_or(errors))
 }
 
-fn is_api(path: &str) -> bool {
-    path == "/api" || path.starts_with("/api/")
+fn answers_json(path: &str) -> bool {
+    path == "/ready" || path == "/api" || path.starts_with("/api/")
 }
 
 fn error_code(error: &laravel::Error, status: StatusCode) -> Code {

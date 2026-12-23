@@ -53,7 +53,8 @@ ENV APP_ENV=production \
     APP_BASE_PATH=/app \
     SERVER_HOST=0.0.0.0 \
     SERVER_PORT=8000 \
-    LOG_CHANNEL=stderr
+    LOG_CHANNEL=stderr \
+    LOG_FORMAT=json
 
 EXPOSE 8000
 
