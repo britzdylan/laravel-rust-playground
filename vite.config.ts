@@ -6,7 +6,7 @@ import { defineConfig, lazyPlugins } from 'vite-plus';
 
 export default defineConfig(({ isSsrBuild }) => ({
     lint: {
-        ignorePatterns: ['public/**', 'bootstrap/ssr/**', 'storage/**', 'target/**'],
+        ignorePatterns: ['public/**', 'bootstrap/ssr/**', 'storage/**', 'target/**', 'test-results/**'],
         options: { denyWarnings: true, typeAware: true, typeCheck: true },
         plugins: ['eslint', 'typescript', 'unicorn', 'oxc', 'react'],
         // Text for users comes from `resources/lang`. Product names are the same in each language.

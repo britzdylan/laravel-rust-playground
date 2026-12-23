@@ -17,4 +17,5 @@
 /public/hot
 /storage/framework/sessions/
 /target
+/test-results
 Thumbs.db

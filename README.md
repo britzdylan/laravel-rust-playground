@@ -120,6 +120,24 @@ npm run check
 npm run build
 ```
 
+### Browser test
+
+A test in [`e2e/`](e2e) signs up in a real browser, reads the emails from Mailpit, signs in and resets the password.
+Install the browser once:
+
+```bash
+npx playwright install --with-deps chromium
+```
+
+Start the services, then run the test:
+
+```bash
+npm run test:e2e
+```
+
+The command builds the app and runs it with a queue worker on port 8100. Each run makes one new account in your
+database.
+
 ## Project notes and deployment
 
 - [`AGENTS.md`](AGENTS.md) has the folder layout and the conventions.
