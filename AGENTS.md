@@ -66,6 +66,16 @@ The decision is from [issue #7](https://github.com/britzdylan/laravel-rust-playg
 - `per_page` is 15 by default and 100 at most. A wrong value of a list parameter gives the default, not an error.
 - Do not put text of a request into `like`, `order_by` or raw SQL. For a text search, use `contains`, which matches `%` and `_` as they are.
 
+## Rate limits
+
+The decision is from [issue #8](https://github.com/britzdylan/laravel-rust-playground/issues/8).
+
+- Every limit is in `src/http/limits.rs`. A route or a handler takes it from there. Do not write a `Throttle` or a `Limit` in another file.
+- The web route and the API route for one action take the same limit, so they share one count.
+- A signed-in route group takes `Authenticate`, and then `limits::signed_in()`.
+- Code that sends an email because a client asks for it calls `limits::email_to(address)` first, before it looks up the account. An address gets 3 at once, then 1 each 15 minutes.
+- The framework fills a limit again bit by bit. `Limit::per(3, 15.minutes())` lets a 4th request through after 5 minutes.
+
 ## Translations
 
 The decision is from [issue #5](https://github.com/britzdylan/laravel-rust-playground/issues/5). The framework has no translation support, so the application uses the `laravel-rust-localization` package.
